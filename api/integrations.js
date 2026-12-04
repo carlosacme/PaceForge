@@ -10,7 +10,8 @@
  *
  * ACCIONES:
  *   connect        { athlete_id, api_key }   guarda y valida la key
- *   disconnect     { athlete_id }
+ *   disconnect     { athlete_id }            revoca OAuth y borra la fila
+ *   prepare-account-deletion                 revoca antes de delete_own_account
  *   status         { athlete_id }            ¿conectado?
  *   push-workout   { athlete_id, workout_id }
  *   push-range     { athlete_id, from?, to? }  empuja workouts pendientes
@@ -41,6 +42,13 @@
 import crypto from "crypto";
 import { requireUser, canAccessAthlete, jsonError, adminHeaders } from "../lib/apiAuth.js";
 import { icuFetch } from "../lib/icuClient.js";
+import {
+  PENDING_REVOCATION_STATUS,
+  connectionAllowsApiUse,
+  persistDisconnect,
+  revokeOauthGrant,
+  revokeOwnedConnections,
+} from "../lib/icuRevoke.js";
 import {
   autoCompleteFromWebhook,
   localDateStr,
@@ -104,6 +112,32 @@ async function getConnection(athleteId) {
   return rows?.[0] || null;
 }
 
+// Solo status active puede llamar a la API. pending_revocation guarda el token
+// para reintentar DELETE /disconnect-app y no sirve para sincronizar.
+function usableConnection(conn) {
+  return connectionAllowsApiUse(conn) ? conn : null;
+}
+
+async function removeConnectionRow(conn) {
+  await sb(`device_connections?id=eq.${conn.id}`, {
+    method: "DELETE", prefer: "return=minimal",
+  });
+}
+
+async function markRevocationPending(conn, outcome) {
+  await sb(`device_connections?id=eq.${conn.id}`, {
+    method: "PATCH",
+    prefer: "return=minimal",
+    body: {
+      status: outcome.status,
+      last_error: outcome.last_error,
+      updated_at: new Date().toISOString(),
+    },
+  });
+}
+
+const REVOKE_PENDING_MSG = "No se pudo revocar el permiso en intervals.icu. La conexión queda pendiente de revocación.";
+
 /** VDOT mas reciente del atleta; null si nunca se evaluo */
 async function getLatestVdot(athleteId) {
   const rows = await sb(
@@ -134,6 +168,9 @@ async function actionConnect(res, athleteId, apiKey) {
   const providerAthleteId = probe.data?.id || probe.data?.athlete?.id || null;
 
   const existing = await getConnection(athleteId);
+  if (existing?.status === PENDING_REVOCATION_STATUS) {
+    return jsonError(res, 409, "Hay una desconexión pendiente de revocación. Reintenta desconectar antes de volver a conectar.");
+  }
   const payload = {
     athlete_id: athleteId,
     provider: "intervals_icu",
@@ -163,12 +200,47 @@ async function actionConnect(res, athleteId, apiKey) {
 
 async function actionDisconnect(res, athleteId) {
   const c = await getConnection(athleteId);
-  if (c) {
-    await sb(`device_connections?id=eq.${c.id}`, {
-      method: "DELETE", prefer: "return=minimal",
-    });
-  }
-  return res.status(200).json({ ok: true, connected: false });
+  if (!c) return res.status(200).json({ ok: true, connected: false });
+  // OAuth: DELETE /api/v1/disconnect-app antes de borrar la fila.
+  // Si intervals.icu no confirma, la fila pasa a pending_revocation.
+  const settled = await persistDisconnect(c, {
+    revoke: (conn) => revokeOauthGrant(conn),
+    removeRow: removeConnectionRow,
+    markPending: markRevocationPending,
+  });
+  if (!settled.deleted) return jsonError(res, 502, REVOKE_PENDING_MSG);
+  return res.status(200).json({ ok: true, connected: false, revoked: settled.remote });
+}
+
+/**
+ * Revoca las conexiones que delete_own_account borraría: atletas con
+ * user_id = quien pide el borrado, y atletas huérfanos (coach_id = uid y
+ * user_id nulo). No borra la cuenta. El cliente llama al RPC solo si esto
+ * responde ok. La función SQL no puede hacer el HTTP a intervals.icu.
+ */
+async function actionPrepareAccountDeletion(res, userId) {
+  const own = await sb(`athletes?user_id=eq.${encodeURIComponent(userId)}&select=id`);
+  const orphans = await sb(
+    `athletes?coach_id=eq.${encodeURIComponent(userId)}&user_id=is.null&select=id`
+  );
+  const ids = [...new Set(
+    [...(own || []), ...(orphans || [])]
+      .map((row) => row?.id)
+      .filter((id) => id != null)
+      .map((id) => String(id)),
+  )];
+  if (!ids.length) return res.status(200).json({ ok: true, revoked: 0, pending: 0 });
+
+  const conns = await sb(
+    `device_connections?athlete_id=in.(${ids.join(",")})&provider=eq.intervals_icu&select=*`
+  );
+  const summary = await revokeOwnedConnections(conns || [], (conn) => persistDisconnect(conn, {
+    revoke: (row) => revokeOauthGrant(row),
+    removeRow: removeConnectionRow,
+    markPending: markRevocationPending,
+  }));
+  if (!summary.ok) return jsonError(res, 409, REVOKE_PENDING_MSG);
+  return res.status(200).json({ ok: true, revoked: summary.revoked, pending: 0 });
 }
 
 async function actionStatus(res, athleteId) {
@@ -177,6 +249,7 @@ async function actionStatus(res, athleteId) {
   return res.status(200).json({
     ok: true,
     connected: c.status === "active",
+    revocation_pending: c.status === PENDING_REVOCATION_STATUS,
     provider: c.provider,
     auth_type: c.auth_type,
     last_push_at: c.last_push_at,
@@ -402,7 +475,7 @@ async function finishPush(athleteId, connId, results) {
 }
 
 async function actionPushWorkout(res, athleteId, workoutId) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return jsonError(res, 400, "El atleta no tiene intervals.icu conectado");
 
   const rows = await sb(`workouts?id=eq.${workoutId}&select=*`);
@@ -443,7 +516,7 @@ async function actionPushWorkout(res, athleteId, workoutId) {
 }
 
 async function actionPushRange(res, athleteId, from, to) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return jsonError(res, 400, "El atleta no tiene intervals.icu conectado");
 
   // Rango: hoy -> workout pendiente mas lejano del atleta (tope 90 dias).
@@ -556,8 +629,8 @@ async function actionDeleteWorkoutEvents(res, athleteId, workoutIds) {
   // Devolver 400 llenaria de ruido rojo un borrado que fue perfecto. Con la
   // conexion caida tampoco se intenta: sin credenciales validas solo saldria un
   // 401 y un aviso inutil para el coach.
-  const conn = await getConnection(athleteId);
-  if (!conn || conn.status !== "active") {
+  const conn = usableConnection(await getConnection(athleteId));
+  if (!conn) {
     return res.status(200).json({ ok: true, requested: ids.length, skipped: "sin conexión activa a intervals.icu" });
   }
 
@@ -570,7 +643,7 @@ async function actionDeleteWorkoutEvents(res, athleteId, workoutIds) {
 // La usa la ruta HTTP (actionPullActivity), que la pide para UN workout concreto.
 // El webhook NO pasa por aqui: tiene su propio flujo (autoCompleteFromWebhook).
 async function pullActivityCore(athleteId, workoutId) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return { ok: false, reason: "sin conexion" };
 
   const rows = await sb(`workouts?id=eq.${workoutId}&select=*`);
@@ -612,7 +685,7 @@ async function pullActivityCore(athleteId, workoutId) {
  * disposición del día. Solo los campos que usa la app.
  */
 async function actionWellness(res, athleteId) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return res.status(200).json({ ok: true, connected: false, rows: [] });
   const hoy = localDateStr(-5);
   const desde = localDateStr(-5, Date.now() - 15 * 86400000);
@@ -631,7 +704,7 @@ async function actionWellness(res, athleteId) {
 
 /** Reparto de intensidad (zonas de FC) de las últimas 8 semanas de carreras. */
 async function actionZones(res, athleteId) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return res.status(200).json({ ok: true, connected: false });
   const hoy = localDateStr(-5);
   const desde = localDateStr(-5, Date.now() - 56 * 86400000);
@@ -643,7 +716,7 @@ async function actionZones(res, athleteId) {
 }
 
 async function actionSyncNow(res, athleteId) {
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return jsonError(res, 400, "No tienes intervals.icu conectado");
   const hoy = localDateStr(-5);
   const desde = localDateStr(-5, Date.now() - 2 * 86400000);
@@ -901,8 +974,8 @@ async function resyncPacesAfterEvaluation(athleteId) {
   if (!actualizados.length) {
     pushSkipped = "sin workouts recalculados";
   } else {
-    // Desconectar BORRA la fila, asi que "existe conexion" ya significa activa.
-    const conn = await getConnection(athleteId);
+    // Solo una fila active. pending_revocation no se usa para reenviar al reloj.
+    const conn = usableConnection(await getConnection(athleteId));
     if (!conn) {
       pushSkipped = "el atleta no tiene intervals.icu conectado";
     } else {
@@ -962,7 +1035,7 @@ async function actionVdotResync(res, athleteId) {
 async function actionActivityIntervals(res, athleteId, activityId) {
   if (!activityId) return jsonError(res, 400, "Falta 'activity_id'");
 
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return jsonError(res, 400, "El atleta no tiene intervals.icu conectado");
 
   const r = await icuFetch(conn, `/activity/${activityId}/intervals`);
@@ -1008,7 +1081,7 @@ async function actionActivityMap(res, athleteId, workoutId) {
     });
   }
 
-  const conn = await getConnection(athleteId);
+  const conn = usableConnection(await getConnection(athleteId));
   if (!conn) return jsonError(res, 400, "El atleta no tiene intervals.icu conectado");
 
   const r = await icuFetch(
@@ -1070,6 +1143,10 @@ async function actionActivityMap(res, athleteId, workoutId) {
 // hay que redirigir al atleta.
 async function actionOauthStart(res, athleteId, userId) {
   if (!ICU_CLIENT_ID) return jsonError(res, 500, "Falta INTERVALS_CLIENT_ID");
+  const pending = await getConnection(athleteId);
+  if (pending?.status === PENDING_REVOCATION_STATUS) {
+    return jsonError(res, 409, "Hay una desconexión pendiente de revocación. Reintenta desconectar antes de volver a conectar.");
+  }
 
   const state = crypto.randomBytes(32).toString("hex");
 
@@ -1124,6 +1201,11 @@ async function handleOauthCallback(req, res) {
     return redirectToApp(res, { intervals: "expired" });
   }
 
+  const pendingConn = await getConnection(st.athlete_id);
+  if (pendingConn?.status === PENDING_REVOCATION_STATUS) {
+    return redirectToApp(res, { intervals: "error" });
+  }
+
   // 2) Canjear el code por tokens (form-encoded, sin redirect_uri)
   let tok;
   try {
@@ -1168,6 +1250,9 @@ async function handleOauthCallback(req, res) {
   };
 
   const existing = await getConnection(st.athlete_id);
+  if (existing?.status === PENDING_REVOCATION_STATUS) {
+    return redirectToApp(res, { intervals: "error" });
+  }
   if (existing) {
     await sb(`device_connections?id=eq.${existing.id}`, {
       method: "PATCH", body: payload, prefer: "return=minimal",
@@ -1242,11 +1327,11 @@ async function handleIcuWebhook(req, res) {
       // icuFetch si toca recurrir al fallback.
       const rows = await sb(
         `device_connections?provider_athlete_id=eq.${encodeURIComponent(ev.athlete_id)}` +
-        `&provider=eq.intervals_icu&select=*`
+        `&provider=eq.intervals_icu&status=eq.active&select=*`
       );
-      const conn = rows?.[0];
+      const conn = usableConnection(rows?.[0]);
       if (!conn) {
-        console.warn("[icu-webhook] sin conexion para", ev.athlete_id);
+        console.warn("[icu-webhook] sin conexion activa para", ev.athlete_id);
         continue;
       }
       console.log("[icu-webhook] conexion athlete_id", conn.athlete_id);
@@ -1350,6 +1435,18 @@ export default async function handler(req, res) {
   const { action, athlete_id } = body;
 
   if (!action) return jsonError(res, 400, "Falta 'action'");
+
+  // Sin athlete_id: revoca las conexiones que delete_own_account va a borrar
+  // (el atleta propio y los atletas huérfanos del coach) y no llama al RPC.
+  if (action === "prepare-account-deletion") {
+    try {
+      return await actionPrepareAccountDeletion(res, user.id);
+    } catch (err) {
+      console.error("[integrations] prepare-account-deletion", err);
+      return jsonError(res, 500, err.message || "Error interno");
+    }
+  }
+
   if (!athlete_id) return jsonError(res, 400, "Falta 'athlete_id'");
 
   // 2) Autorizacion: el atleta o su coach/staff. Evita IDOR.
