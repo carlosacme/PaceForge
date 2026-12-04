@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+import { deleteOwnAccountFlow } from "../../lib/deleteOwnAccount.js";
 import LegalDocDialog, { LegalDocAnchor } from "./LegalDocDialog";
 
 /**
  * Sección "Cuenta" con eliminación irreversible (Google Play).
- * Usa RPC delete_own_account() (SECURITY DEFINER) y luego signOut.
+ * Primero revoca intervals.icu (prepare-account-deletion). Solo si eso
+ * responde ok llama a delete_own_account() y luego signOut.
  */
 export default function DeleteAccountSection({ notify, cardStyle }) {
   const [open, setOpen] = useState(false);
@@ -27,23 +29,34 @@ export default function DeleteAccountSection({ notify, cardStyle }) {
     setBusy(true);
     setError("");
     try {
-      const { data, error: rpcError } = await supabase.rpc("delete_own_account");
-      if (rpcError) throw rpcError;
-      if (data && data.ok === false) {
-        throw new Error(data.error || "No se pudo eliminar la cuenta");
-      }
-
-      try {
-        sessionStorage.setItem("raf_account_deleted", "1");
-      } catch {
-        /* ignore */
-      }
-
-      const { error: signOutError } = await supabase.auth.signOut();
-      if (signOutError) {
-        // Datos ya borrados; forzar salida local aunque signOut falle.
-        console.warn("[delete-account] signOut:", signOutError);
-      }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("Sesión expirada. Vuelve a entrar.");
+      await deleteOwnAccountFlow({
+        prepare: async () => {
+          const res = await fetch("/api/integrations", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ action: "prepare-account-deletion" }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok || body?.ok === false) {
+            return { ok: false, error: body?.error || "No se pudo revocar intervals.icu. La cuenta no se borró." };
+          }
+          return { ok: true };
+        },
+        rpc: () => supabase.rpc("delete_own_account"),
+        remember: () => {
+          try {
+            sessionStorage.setItem("raf_account_deleted", "1");
+          } catch {
+            /* ignore */
+          }
+        },
+        signOut: () => supabase.auth.signOut(),
+      });
     } catch (e) {
       const msg = e?.message || "Error al eliminar la cuenta. Inténtalo de nuevo.";
       setError(msg);
