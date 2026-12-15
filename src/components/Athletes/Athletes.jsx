@@ -8,6 +8,8 @@ import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
 import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
+import LightenWeekModal from "./LightenWeekModal";
+import { loadFindings, loadAlert } from "../../../lib/coachHealthAlerts.js";
 import { useVdotSuggestion } from "./useVdotSuggestion";
 import { watchConnectionHealth } from "../../lib/watchHealth";
 import CopyWeekModal from "./CopyWeekModal";
@@ -55,6 +57,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [coachId, setCoachId] = useState(null);
   const [planGenOpen, setPlanGenOpen] = useState(false);
   const [copyWeekOpen, setCopyWeekOpen] = useState(false);
+  const [lightenOpen, setLightenOpen] = useState(false);
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -286,6 +289,14 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     const v = Number(latest?.vdot);
     return Number.isFinite(v) && v > 0 ? v : null;
   }, [coachAthleteEvaluations]);
+
+  // Carga alta (ACWR): ofrece aliviar la semana directamente.
+  const loadCard = useMemo(() => {
+    if (!athlete?.id || loadingWorkouts) return null;
+    const f = loadFindings({ history: workouts, athletes: [athlete], todayYmd: formatLocalYMD(new Date()) })[0];
+    if (!f || f.ratio <= 1) return null;
+    return { f, title: loadAlert(f).title };
+  }, [athlete, workouts, loadingWorkouts]);
 
   const vdotSuggest = useVdotSuggestion({
     athlete,
@@ -577,6 +588,20 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
                 <Icon name="copy" size={16} /> Copiar semana
               </button>
             ) : null}
+            <button type="button" onClick={() => setLightenOpen(true)} className="pf-btn">
+              <Icon name="refresh" size={16} /> Aliviar semana
+            </button>
+            {lightenOpen ? (
+              <LightenWeekModal
+                athlete={athlete}
+                workouts={workouts}
+                vdot={athleteVdot}
+                watchConnected={calendarSectionProps.watchConnected === true}
+                notify={notify}
+                onClose={() => setLightenOpen(false)}
+                onApplied={() => refreshWorkouts(athlete.id, { silent: true })}
+              />
+            ) : null}
             {copyWeekOpen ? (
               <CopyWeekModal
                 athlete={athlete}
@@ -704,6 +729,15 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          {loadCard ? (
+            <div className="pf-load-card" style={{ padding: "12px 16px", borderRadius: 12, marginBottom: 12, background: "#fef2f2", border: "1px solid #fca5a5", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                <div style={{ fontWeight: 900, fontSize: ".95em", color: "#0f172a" }}>{loadCard.title}</div>
+                <div style={{ fontSize: ".82em", color: "#475569", lineHeight: 1.45 }}>{Math.round(loadCard.f.acuteKm)} km en 7 días vs {Math.round(loadCard.f.chronicKm)} km/sem de promedio. Riesgo de lesión.</div>
+              </div>
+              <button type="button" className="pf-btn-primary" onClick={() => setLightenOpen(true)}>Aliviar semana</button>
+            </div>
+          ) : null}
           <VdotSuggestionCard
             suggestion={vdotSuggest.suggestion}
             onApply={vdotSuggest.apply}
