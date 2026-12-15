@@ -198,6 +198,30 @@ body {
   }
 }
 
+/* Esqueletos de carga: bloques grises con brillo suave. */
+@keyframes pf-shimmer {
+  0% { background-position: -320px 0; }
+  100% { background-position: 320px 0; }
+}
+.pf-skel {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e6eaf0 0px, #f3f5f8 160px, #e6eaf0 320px);
+  background-size: 640px 100%;
+  animation: pf-shimmer 1.3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-skel { animation: none; }
+}
+.pf-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
@@ -255,3 +279,4 @@ body {
   z-index: 3;
   background: #fff;
 }
+

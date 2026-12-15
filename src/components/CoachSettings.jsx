@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import ThemeSelector from "./shared/ThemeSelector";
+import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import { supabase } from "../lib/supabase";
 import { BRAND_NAME, sendAppEmail } from "./shared/appShared";
@@ -442,7 +443,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
       <p style={{ color: "#475569", fontSize: ".85em", marginTop: 4, marginBottom: 22 }}>Perfil del coach y preferencias de {BRAND_NAME}.</p>
 
       {loading ? (
-        <div style={{ color: "#64748b" }}>Cargando…</div>
+        <SkeletonList count={3} label="Cargando…" />
       ) : (
         <form onSubmit={saveProfile}>
           <div style={{ ...S.card, marginBottom: 18 }}>

@@ -1,4 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
+import EmptyState from "./shared/EmptyState";
+import { SkeletonList } from "./shared/Skeleton";
 import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
 import {
@@ -663,9 +665,14 @@ Reglas adicionales:
       ) : null}
 
       {loading ? (
-        <div style={{ color: "#64748b", fontSize: ".85em" }}>Cargando retos…</div>
+        <SkeletonList count={3} label="Cargando retos…" />
       ) : rows.length === 0 ? (
-        <div style={{ color: "#94a3b8", fontSize: ".84em" }}>No hay retos activos por ahora.</div>
+        <EmptyState
+          icon="trophy"
+          title="Todavía no hay retos activos"
+          text={canCreateChallenge ? "Un reto mensual de kilómetros o de constancia motiva al grupo. Crea el primero en un minuto." : "Cuando tu coach publique un reto, aparecerá aquí para que te unas."}
+          action={canCreateChallenge && !showCreate ? { label: "Crear reto", icon: "plus", onClick: () => setShowCreate(true) } : null}
+        />
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
           {rows.map((challenge) => {

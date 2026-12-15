@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import EmptyState from "../shared/EmptyState";
 import { supabase } from "../../lib/supabase";
 import { isIosApp } from "../../lib/platform";
 import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
 import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
+import CopyWeekModal from "./CopyWeekModal";
 import Icon from "../shared/Icon";
 import StatusBadge from "./StatusBadge";
 import FormaFatigaPanel from "./FormaFatigaPanel";
@@ -47,6 +49,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [fcSaving, setFcSaving] = useState(false);
   const [coachId, setCoachId] = useState(null);
   const [planGenOpen, setPlanGenOpen] = useState(false);
+  const [copyWeekOpen, setCopyWeekOpen] = useState(false);
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -438,7 +441,17 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           </div>
 
           {filteredAthletes.length === 0 ? (
-            <div style={{ padding: "14px 8px", color: "#64748b", fontSize: ".85em" }}>No se encontraron atletas</div>
+            athletes.length === 0 ? (
+              <EmptyState
+                compact
+                icon="users"
+                title="Aún no tienes atletas"
+                text="Invita a tus atletas con tu código o enlace; cuando se unan los verás aquí."
+                action={onOpenInviteModal ? { label: "Invitar atletas", icon: "plus", onClick: onOpenInviteModal } : null}
+              />
+            ) : (
+              <EmptyState compact icon="search" title="Sin coincidencias" text="Revisa el nombre que buscas." />
+            )
           ) : (
             filteredAthletes.map(a => (
               <div
@@ -515,9 +528,9 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             </div>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 try {
-                  exportAthletePlanToPdf({
+                  await exportAthletePlanToPdf({
                     athlete,
                     workouts,
                     coachDisplayName,
@@ -538,6 +551,21 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             >
               <Icon name="target" size={16} /> Generar plan
             </button>
+            {athletes.length > 1 ? (
+              <button type="button" onClick={() => setCopyWeekOpen(true)} className="pf-btn">
+                <Icon name="copy" size={16} /> Copiar semana
+              </button>
+            ) : null}
+            {copyWeekOpen ? (
+              <CopyWeekModal
+                athlete={athlete}
+                athletes={athletes}
+                coachId={coachId}
+                sourceVdot={athleteVdot}
+                notify={notify}
+                onClose={() => setCopyWeekOpen(false)}
+              />
+            ) : null}
             <PushToWatchButton athleteId={athlete?.id} athleteName={athlete?.name} />
             {planGenOpen ? (
               <PlanGeneratorModal

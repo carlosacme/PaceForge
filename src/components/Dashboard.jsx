@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
+import EmptyState from "./shared/EmptyState";
+import { SkeletonList } from "./shared/Skeleton";
 import { supabase } from "../lib/supabase";
 import { useAppResumeRefresh } from "../hooks/useAppResumeRefresh";
 import {
@@ -444,7 +446,7 @@ function Dashboard({
       )}
 
       {dashLoading ? (
-        <div style={{ color: "#94a3b8", padding: "24px 0" }}>Cargando métricas…</div>
+        <SkeletonList count={3} label="Cargando métricas…" />
       ) : (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 42vw), 1fr))", gap: 10, marginBottom: 24 }}>
@@ -520,8 +522,8 @@ function Dashboard({
                 <tbody>
                   {athleteRows.length === 0 ? (
                     <tr>
-                      <td colSpan={5} style={{ padding: "20px 14px", color: "#64748b" }}>
-                        Aún no hay atletas. Usa «Nuevo Atleta» para comenzar.
+                      <td colSpan={5} style={{ padding: 14 }}>
+                        <EmptyState compact icon="users" title="Aún no hay atletas" text="Usa «Nuevo Atleta» o invita con tu código para comenzar." />
                       </td>
                     </tr>
                   ) : (
