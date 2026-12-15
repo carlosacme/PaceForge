@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import ThemeSelector from "../shared/ThemeSelector";
 import Icon from "../shared/Icon";
 import IconLabel from "../shared/IconLabel";
 import { Capacitor } from "@capacitor/core";
@@ -246,6 +247,9 @@ export function AthleteProfileSessionFooter({ notify, cardStyle }) {
 
   return (
     <>
+      <div style={{ ...cardStyle, marginBottom: 12 }}>
+        <ThemeSelector />
+      </div>
       <ChangePasswordSection notify={notify} cardStyle={cardStyle} />
       <DeleteAccountSection notify={notify} cardStyle={cardStyle} />
       <button

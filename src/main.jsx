@@ -1,6 +1,8 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
+import "./theme-dark.css";
+import { applyTheme, watchSystemTheme } from "./lib/theme";
 import App from "./App.jsx";
 import InstallPwaBanner from "./components/InstallPwaBanner";
 import { startNativeBuildUpdateWatcher } from "./lib/nativeBuildUpdate";
@@ -8,6 +10,8 @@ import { applyIosDocumentShell } from "./lib/platform";
 import { posthogInitOptions } from "./lib/posthogPrivacy";
 
 applyIosDocumentShell();
+applyTheme();
+watchSystemTheme();
 
 /**
  * Analítica (posthog, ~190 KB) fuera del paquete inicial: se descarga cuando la

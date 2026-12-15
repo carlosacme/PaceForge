@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import ThemeSelector from "./shared/ThemeSelector";
 import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import { supabase } from "../lib/supabase";
@@ -547,6 +548,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
             <div style={{ fontSize: ".72em", letterSpacing: ".12em", color: "#64748b", fontWeight: 700, marginBottom: 16 }}>
               PREFERENCIAS
             </div>
+            <ThemeSelector style={{ marginBottom: 16 }} />
             {field(
               "Zona horaria",
               <select value={form.timezone} onChange={(e) => setForm((f) => ({ ...f, timezone: e.target.value }))} style={inputStyle}>
