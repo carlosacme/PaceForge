@@ -5,6 +5,7 @@ import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import IntensityProfile from "../shared/IntensityProfile";
 import WatchStatusBadge from "../shared/WatchStatusBadge";
 import { addDaysYmd, pickNextWorkout } from "../../lib/calendarDates";
+import { doneActions } from "../../lib/doneActions";
 import { getWorkoutDetailGroups } from "../../lib/intervals";
 import { stripTestTimeGoalsFromStructure } from "../../lib/enrichPace";
 import { computeWorkoutTotals, formatDurationShort, formatKmShort } from "../../lib/workoutTotals";
@@ -24,7 +25,7 @@ function whenLabel(d, todayYmd) {
  * Totales y perfil salen de los pasos (computeWorkoutTotals), igual que
  * el detalle, para que ambos digan lo mismo.
  */
-export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null, loading = false, hideEmpty = false }) {
+export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null, loading = false, hideEmpty = false, onSyncWatch = null, syncingWatch = false }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const todayYmd = formatLocalYMD(new Date());
   const next = useMemo(() => pickNextWorkout(workouts, todayYmd), [workouts, todayYmd]);
@@ -50,6 +51,7 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
     );
   }
   const { w, d } = next;
+  const acts = doneActions({ watchConnected, workout: w, todayYmd });
   const isToday = d === todayYmd;
   const typeLabel = WORKOUT_TYPES.find((t) => t.id === w.type)?.label || "";
   const km = totals?.totalKm ? formatKmShort(totals.totalKm) : (Number(w.total_km) > 0 ? `${w.total_km} km` : "");
@@ -100,12 +102,22 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
               Briefing
             </button>
           ) : null}
-          {isToday && onToggleDone ? (
+          {isToday && acts.markDone && onToggleDone ? (
             <button type="button" onClick={() => void onToggleDone(w)} style={{ ...btn, background: "#fff", color: "#0f172a" }}>
               Hecho
             </button>
           ) : null}
+          {isToday && acts.sync && onSyncWatch ? (
+            <button type="button" onClick={() => void onSyncWatch()} disabled={syncingWatch} style={{ ...btn, background: "#fff", color: "#0f172a", opacity: syncingWatch ? 0.6 : 1 }}>
+              {syncingWatch ? "Sincronizando…" : "Sincronizar"}
+            </button>
+          ) : null}
         </div>
+        {isToday && acts.sync ? (
+          <div style={{ fontSize: ".74em", color: "#cbd5e1", lineHeight: 1.45 }}>
+            Se marca como hecho solo cuando tu reloj sincroniza con intervals.icu. Si ya terminaste, abre la app de tu reloj y toca «Sincronizar».
+          </div>
+        ) : null}
       </section>
       {detailOpen ? (
         <WorkoutDetailSheet workout={w} vdot={vdot} onClose={() => setDetailOpen(false)} stripDescriptionPaces watchConnected={watchConnected} />

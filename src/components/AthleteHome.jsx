@@ -861,6 +861,8 @@ export default function AthleteHome({ profile }) {
         onOpenBriefing={workoutOverlays.openBriefing}
         onToggleDone={workoutRpe.toggleDone}
         watchConnected={watchConnected}
+        onSyncWatch={syncWatchNow}
+        syncingWatch={syncingWatch}
         loading={loading}
       />
       <WeatherWidget />
@@ -889,6 +891,8 @@ export default function AthleteHome({ profile }) {
         loading={loading}
         evaluations={athleteEvaluations}
         onToggleDone={workoutRpe.toggleDone}
+        onRateWorkout={workoutRpe.rateWorkout}
+        onLogWithoutWatch={workoutRpe.logWithoutWatch}
         onOpenNot100={workoutOverlays.openNot100}
         onOpenBriefing={workoutOverlays.openBriefing}
         watchConnected={watchConnected}
