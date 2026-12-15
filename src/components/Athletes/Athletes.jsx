@@ -6,6 +6,8 @@ import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
 import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
+import WatchHealthBanner from "../shared/WatchHealthBanner";
+import { watchConnectionHealth } from "../../lib/watchHealth";
 import CopyWeekModal from "./CopyWeekModal";
 import Icon from "../shared/Icon";
 import StatusBadge from "./StatusBadge";
@@ -33,6 +35,7 @@ import {
   fetchActiveDeviceConnections,
   fetchUnreadMessageCounts,
   fetchWeeklyKmByAthlete,
+  formatLocalYMD,
   normalizeWorkoutRow,
   styles,
 } from "../shared/appShared";
@@ -687,6 +690,9 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          {calendarSectionProps.watchConnected === true && !loadingWorkouts ? (
+            <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="coach" />
+          ) : null}
           <AthleteCalendarSection part="grid" {...calendarSectionProps} />
 
           <AthleteChatPanel

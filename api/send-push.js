@@ -30,6 +30,8 @@ import {
   sentKindUserIds,
 } from "../lib/pushCronQuery.js";
 import { runWatchSyncBackfill } from "../lib/watchSyncBackfill.js";
+import { runIcuKeepalive } from "../lib/icuKeepalive.js";
+import { athleteAdherence, coachWeeklyCopy, COACH_WEEKLY_KIND, COACH_WEEKLY_TYPE } from "../lib/teamAdherence.js";
 import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
 
 const STREAK_KIND = "streak_risk";
@@ -402,7 +404,7 @@ async function handleWeeklySummary(req, res) {
   let rows;
   try {
     rows = await fetchWorkoutsInRange(supabase, {
-      from: range.prevFrom,
+      from: addDaysYmd(range.closedTo, -27) < range.prevFrom ? addDaysYmd(range.closedTo, -27) : range.prevFrom,
       to: range.nextTo,
       columns: "athlete_id,scheduled_date,done,total_km,actual_distance_km,manual_distance_km,structure,title,type",
     });
@@ -428,8 +430,30 @@ async function handleWeeklySummary(req, res) {
     summaries.push({ athleteId, summary: athleteWeekSummary(closedRows, prevRows), next });
   }
 
+  let coachSummary = null;
+  try {
+    coachSummary = await sendCoachWeeklySummaries(supabase, { rows, closedTo: range.closedTo, dry });
+  } catch (e) {
+    coachSummary = { error: String(e?.message || e) };
+  }
+
   if (!summaries.length) {
-    return res.status(200).json({ ok: true, sent: 0, date: today, dry, range });
+    return res.status(200).json({ ok: true, sent: 0, date: today, dry, range, coachSummary });
+  }
+
+  // Atletas con reloj conectado: si la semana llegó en cero, el motivo más
+  // probable es la sincronización (intervals.icu inactivo), no que no corrió.
+  let watchIds = new Set();
+  try {
+    const { data: wc } = await supabase
+      .from("device_connections")
+      .select("athlete_id")
+      .eq("provider", "intervals_icu")
+      .eq("status", "active")
+      .in("athlete_id", summaries.map((s) => s.athleteId));
+    watchIds = new Set((wc || []).map((c) => String(c.athlete_id)));
+  } catch (e) {
+    console.warn("[weekly] conexiones:", e.message);
   }
 
   let users = {};
@@ -465,7 +489,10 @@ async function handleWeeklySummary(req, res) {
     if (!targets.length) continue;
     const copy = weeklySummaryCopy(summary);
     const title = copy.title;
-    const body = `${copy.body} ${nextWeekSentence(next)}`;
+    const zeroWithWatch = watchIds.has(String(athleteId)) && summary.total > 0 && !summary.done && !(Number(summary.km) > 0);
+    const body = zeroWithWatch
+      ? `0/${summary.total} entrenos: no nos llegó ningún dato de tu reloj. Si sí corriste, entra a intervals.icu: tu cuenta puede estar inactiva.`
+      : `${copy.body} ${nextWeekSentence(next)}`;
     const outcome = await deliverOrDry({
       dry,
       targets,
@@ -491,8 +518,55 @@ async function handleWeeklySummary(req, res) {
     candidates: summaries.length,
     sent,
     devices,
+    coachSummary,
     ...(dry ? { preview: dryLog } : {}),
   });
+}
+
+/** Domingo: cumplimiento de las últimas 4 semanas, un push por coach. */
+async function sendCoachWeeklySummaries(supabase, { rows, closedTo, dry }) {
+  const fromYmd = addDaysYmd(closedTo, -27);
+  const list = athleteAdherence(rows, { fromYmd, toYmd: closedTo });
+  if (!list.length) return { coaches: 0, sent: 0 };
+  const { data: aRows, error } = await supabase
+    .from("athletes")
+    .select("id,name,coach_id")
+    .in("id", list.map((r) => r.athleteId));
+  if (error) throw error;
+  const info = new Map((aRows || []).map((a) => [String(a.id), a]));
+  const byCoach = new Map();
+  for (const r of list) {
+    const coachId = info.get(r.athleteId)?.coach_id;
+    if (!coachId) continue;
+    if (!byCoach.has(coachId)) byCoach.set(coachId, []);
+    byCoach.get(coachId).push(r);
+  }
+  const coachIds = [...byCoach.keys()];
+  const already = await sentKindUserIds(supabase, {
+    kind: COACH_WEEKLY_KIND,
+    userIds: coachIds,
+    sinceIso: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+  });
+  const { targetsFor } = await loadPushTargetsByUser(supabase, coachIds);
+  const names = new Map([...info].map(([id, a]) => [id, a.name]));
+  let sent = 0;
+  const preview = [];
+  for (const [coachId, coachList] of byCoach) {
+    if (already.has(coachId)) continue;
+    const copy = coachWeeklyCopy(coachList, names);
+    if (!copy) continue;
+    const targets = targetsFor(coachId);
+    if (!targets.length) continue;
+    const out = await deliverOrDry({
+      dry, targets, toUserId: coachId, kind: COACH_WEEKLY_KIND,
+      title: copy.title, body: copy.body, pushData: { type: COACH_WEEKLY_TYPE },
+    });
+    if (out.delivered > 0) {
+      sent += 1;
+      preview.push({ coachId, ...copy });
+    }
+  }
+  return { coaches: byCoach.size, sent, ...(dry ? { preview } : {}) };
 }
 
 async function handleWatchSyncBackfill(req, res) {
@@ -516,8 +590,15 @@ async function handleWatchSyncBackfill(req, res) {
       });
     }
     const result = await runWatchSyncBackfill({ supabase, todayYmd: today, dry });
+    let keepalive;
+    try {
+      keepalive = await runIcuKeepalive({ supabase, dry });
+    } catch (e) {
+      keepalive = { error: String(e?.message || e) };
+    }
     return writeJson(res, 200, {
       ...result,
+      keepalive,
       debug: {
         handler: "watch-sync",
         ...cronRuntimeDebug(),
