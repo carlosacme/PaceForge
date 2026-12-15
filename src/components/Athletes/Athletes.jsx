@@ -7,6 +7,8 @@ import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
 import WatchHealthBanner from "../shared/WatchHealthBanner";
+import VdotSuggestionCard from "./VdotSuggestionCard";
+import { useVdotSuggestion } from "./useVdotSuggestion";
 import { watchConnectionHealth } from "../../lib/watchHealth";
 import CopyWeekModal from "./CopyWeekModal";
 import Icon from "../shared/Icon";
@@ -284,6 +286,18 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     const v = Number(latest?.vdot);
     return Number.isFinite(v) && v > 0 ? v : null;
   }, [coachAthleteEvaluations]);
+
+  const vdotSuggest = useVdotSuggestion({
+    athlete,
+    workouts,
+    athleteVdot,
+    coachUserId: coachId,
+    notify,
+    onApplied: (row) => {
+      setCoachAthleteEvaluations((prev) => [...(prev || []), row]);
+      if (athlete?.id) refreshWorkouts(athlete.id, { silent: true });
+    },
+  });
 
   const {
     registroModal,
@@ -690,6 +704,12 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          <VdotSuggestionCard
+            suggestion={vdotSuggest.suggestion}
+            onApply={vdotSuggest.apply}
+            onDismiss={vdotSuggest.dismiss}
+            applying={vdotSuggest.applying}
+          />
           {calendarSectionProps.watchConnected === true && !loadingWorkouts ? (
             <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="coach" />
           ) : null}
