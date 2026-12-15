@@ -11,9 +11,10 @@ import {
 } from "./components/shared/appShared";
 import { isConfirmEmailRoute } from "./lib/authRoutes";
 import { initNativeAppLinks, consumePendingAppLink, subscribeAppLink, applyAppLink } from "./lib/nativeAppLinks";
-import AuthLanding from "./components/AuthLanding";
+import { SkeletonScreen } from "./components/shared/Skeleton";
 import { identifyPosthogUser } from "./lib/posthogPrivacy";
 
+const AuthLanding = React.lazy(() => import("./components/AuthLanding"));
 const AthleteHome = React.lazy(() => import("./components/AthleteHome"));
 const CoachApp = React.lazy(() => import("./CoachApp"));
 const ConfirmEmailScreen = React.lazy(() => import("./components/ConfirmEmailScreen"));
@@ -64,8 +65,8 @@ if (PASSWORD_RECOVERY_IN_URL && typeof sessionStorage !== "undefined") {
 function ShellFallback({ title }) {
   return (
     <div className="pf-ios-min-svh pf-ios-safe-top" style={styles.root}>
-      <main style={{ ...styles.page, display: "flex", alignItems: "center", justifyContent: "center", width: "100%" }}>
-        <h1 style={styles.pageTitle}>{title}</h1>
+      <main style={{ ...styles.page, width: "100%" }}>
+        <SkeletonScreen label={title} />
       </main>
     </div>
   );
@@ -578,13 +579,15 @@ export default function App() {
 
   if (!session) {
     return (
-      <AuthLanding
-        notify={notify}
-        resolveCoachIdByCode={resolveCoachIdByCode}
-        onLoginSuccess={onLoginSuccess}
-        onAthleteProfileDraft={setProfile}
-        openRequest={authLandingOpenRequest}
-      />
+      <Suspense fallback={<div className="pf-ios-min-svh" style={{ minHeight: "100vh", background: "#0d1f38" }} />}>
+        <AuthLanding
+          notify={notify}
+          resolveCoachIdByCode={resolveCoachIdByCode}
+          onLoginSuccess={onLoginSuccess}
+          onAthleteProfileDraft={setProfile}
+          openRequest={authLandingOpenRequest}
+        />
+      </Suspense>
     );
   }
 

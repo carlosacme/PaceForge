@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import EmptyState from "../shared/EmptyState";
 import { supabase } from "../../lib/supabase";
 import { isIosApp } from "../../lib/platform";
 import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
@@ -438,7 +439,17 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           </div>
 
           {filteredAthletes.length === 0 ? (
-            <div style={{ padding: "14px 8px", color: "#64748b", fontSize: ".85em" }}>No se encontraron atletas</div>
+            athletes.length === 0 ? (
+              <EmptyState
+                compact
+                icon="users"
+                title="Aún no tienes atletas"
+                text="Invita a tus atletas con tu código o enlace; cuando se unan los verás aquí."
+                action={onOpenInviteModal ? { label: "Invitar atletas", icon: "plus", onClick: onOpenInviteModal } : null}
+              />
+            ) : (
+              <EmptyState compact icon="search" title="Sin coincidencias" text="Revisa el nombre que buscas." />
+            )
           ) : (
             filteredAthletes.map(a => (
               <div
@@ -515,9 +526,9 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             </div>
             <button
               type="button"
-              onClick={() => {
+              onClick={async () => {
                 try {
-                  exportAthletePlanToPdf({
+                  await exportAthletePlanToPdf({
                     athlete,
                     workouts,
                     coachDisplayName,
