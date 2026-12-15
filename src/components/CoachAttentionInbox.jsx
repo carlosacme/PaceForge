@@ -9,8 +9,22 @@ const COLLAPSED = 5;
  * Cada acción abre al atleta (onOpenAthlete), donde el coach responde,
  * revisa o asigna con las herramientas que ya existen.
  */
-export default function CoachAttentionInbox({ alerts = [], loading = false, onOpenAthlete, cardStyle }) {
+export default function CoachAttentionInbox({ alerts = [], loading = false, onOpenAthlete, onPushToWatch, cardStyle }) {
   const [expanded, setExpanded] = useState(false);
+  // Estado por alerta de las acciones "Reenviar/Enviar al reloj".
+  const [pushState, setPushState] = useState({}); // key -> { busy, msg, ok }
+
+  const runAction = async (a) => {
+    if (a.action !== "push" || !onPushToWatch) { onOpenAthlete?.(a.athlete); return; }
+    setPushState((p) => ({ ...p, [a.key]: { busy: true } }));
+    const r = await onPushToWatch(a.athlete);
+    setPushState((p) => ({
+      ...p,
+      [a.key]: r?.ok
+        ? { ok: true, msg: `Enviado${r.pushed ? ` (${r.pushed})` : ""}` }
+        : { ok: false, msg: r?.error || "No se pudo enviar" },
+    }));
+  };
   const shown = expanded ? alerts : alerts.slice(0, COLLAPSED);
   const highCount = alerts.filter((a) => a.severity === "high").length;
 
@@ -46,13 +60,19 @@ export default function CoachAttentionInbox({ alerts = [], loading = false, onOp
                   <div style={{ fontSize: ".76em", color: "#475569", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.detail}</div>
                 ) : null}
               </div>
+              {pushState[a.key]?.msg ? (
+                <span role="status" style={{ fontSize: ".74em", fontWeight: 700, color: pushState[a.key].ok ? "#047857" : "#b91c1c", maxWidth: 160, textAlign: "right" }}>
+                  {pushState[a.key].msg}
+                </span>
+              ) : null}
               <button
                 type="button"
-                onClick={() => onOpenAthlete?.(a.athlete)}
+                disabled={pushState[a.key]?.busy || pushState[a.key]?.ok}
+                onClick={() => runAction(a)}
                 aria-label={`${a.cta}: ${a.athlete?.name || "atleta"}`}
                 style={{ minHeight: 40, padding: "0 12px", borderRadius: 10, border: "1px solid #e2e8f0", background: "#fff", fontFamily: "inherit", fontWeight: 700, fontSize: ".78em", color: "#0f172a", cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}
               >
-                {a.cta}
+                {pushState[a.key]?.busy ? "Enviando…" : a.cta}
               </button>
             </div>
           ))}

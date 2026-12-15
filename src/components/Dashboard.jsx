@@ -14,6 +14,7 @@ import {
 } from "./shared/appShared";
 import { buildCoachAlerts } from "../../lib/coachAlerts.js";
 import CoachAttentionInbox from "./CoachAttentionInbox";
+import { pushToWatch } from "../lib/watchPushClient";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
 import CoachRequestsInbox from "./CoachRequestsInbox";
 import { IOS_FEATURE_UNAVAILABLE, isIosApp } from "../lib/platform";
@@ -264,6 +265,11 @@ function Dashboard({
           alerts={coachAlerts}
           loading={dashLoading}
           onOpenAthlete={(a) => a && onSelect(a)}
+          onPushToWatch={async (a) => {
+            const r = await pushToWatch({ athleteId: a?.id });
+            if (r.ok) loadDashboardData(true);
+            return r;
+          }}
           cardStyle={S.card}
         />
       ) : null}
