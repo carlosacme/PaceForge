@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Icon from "./shared/Icon";
 import { supabase } from "../lib/supabase";
 import { BRAND_NAME, sendAppEmail } from "./shared/appShared";
 import DeleteAccountSection from "./DeleteAccountSection";
@@ -467,7 +468,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
                   {form.avatar_url ? (
                     <img src={form.avatar_url} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
-                    "👤"
+                    <Icon name="user" size={40} style={{ color: "#94a3b8" }} />
                   )}
                 </div>
                 <label style={{ cursor: uploading ? "wait" : "pointer" }}>
@@ -635,7 +636,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
               padding: "12px 24px",
               borderRadius: 10,
               border: "none",
-              background: saving ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)",
+              background: saving ? "#e2e8f0" : "var(--pf-primary)",
               color: saving ? "#64748b" : "#fff",
               fontWeight: 800,
               cursor: saving ? "not-allowed" : "pointer",
@@ -696,7 +697,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
               placeholder="Correo del sub-coach"
               style={{ flex: "1 1 200px", padding: "9px 12px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#fff", color: "#0f172a", fontFamily: "inherit", fontSize: ".84em", boxSizing: "border-box" }} />
             <button type="button" onClick={sendStaffInvitation} disabled={staffInviteSending || !staffEmail.trim()}
-              style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: staffInviteSending || !staffEmail.trim() ? "#e2e8f0" : "linear-gradient(135deg,#0d9488,#14b8a6)", color: staffInviteSending || !staffEmail.trim() ? "#94a3b8" : "#fff", fontWeight: 800, cursor: staffInviteSending || !staffEmail.trim() ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em", whiteSpace: "nowrap" }}>
+              style={{ padding: "9px 16px", borderRadius: 8, border: "none", background: staffInviteSending || !staffEmail.trim() ? "#e2e8f0" : "var(--pf-navy)", color: staffInviteSending || !staffEmail.trim() ? "#94a3b8" : "#fff", fontWeight: 800, cursor: staffInviteSending || !staffEmail.trim() ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em", whiteSpace: "nowrap" }}>
 {staffInviteSending ? "Enviando..." : "Invitar al equipo"}
             </button>
           </div>
@@ -736,7 +737,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
                       </span>
                     ) : (
                       <button type="button" onClick={() => toggleAthleteAssignment(a.id, assigned)}
-                        style={{ padding: "6px 12px", borderRadius: 8, border: "none", background: assigned ? "#fef2f2" : "linear-gradient(135deg,#0d9488,#14b8a6)", color: assigned ? "#dc2626" : "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>
+                        style={{ padding: "6px 12px", borderRadius: 8, border: "none", background: assigned ? "#fef2f2" : "var(--pf-navy)", color: assigned ? "#dc2626" : "#fff", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>
                         {assigned ? "Quitar" : "Asignar"}
                       </button>
                     )}
@@ -808,7 +809,7 @@ function CoachSettings({ coachUserId, sessionEmail, profileName, athletes, setAt
             ))}
           </div>
           <div style={{ marginTop: 12, padding: "10px 14px", borderRadius: 10, background: "rgba(255,138,61,.06)", border: "1px solid rgba(255,138,61,.2)", fontSize: ".78em", color: "#92400e", lineHeight: 1.5 }}>
-            💡 <strong>Pago separado:</strong> El sub-coach debe adquirir su propio plan. <strong>Incluido:</strong> Su acceso va cubierto por tu suscripcion actual sin costo adicional.
+            <strong>Pago separado:</strong> El sub-coach debe adquirir su propio plan. <strong>Incluido:</strong> Su acceso va cubierto por tu suscripcion actual sin costo adicional.
           </div>
         </div>
       )}

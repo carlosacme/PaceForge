@@ -408,7 +408,7 @@ export default function ConfirmEmailScreen() {
     padding: "13px 18px",
     borderRadius: 12,
     border: "none",
-    background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+    background: "var(--pf-primary)",
     color: "#fff",
     fontFamily: "inherit",
     fontWeight: 800,

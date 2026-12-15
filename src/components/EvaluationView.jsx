@@ -1,3 +1,4 @@
+import Icon from "./shared/Icon";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../lib/supabase";
 import { pacesLegacyShape, vdotFromRace, predictRaceSeconds } from "../lib/vdot";
@@ -509,7 +510,7 @@ export default function EvaluationView({ athletes, currentUserId, notify, athlet
           </div>
           {(dataObj?.method === "cooper" || dataObj?.eval_method === "cooper") && (
             <div style={{ marginTop: 12, padding: "10px 12px", background: "#fffbeb", border: "1px solid #fde68a", borderRadius: 10, fontSize: ".74em", color: "#92400e", lineHeight: 1.5 }}>
-              ⚠️ Las predicciones de 21K y 42K son estimaciones a partir de un test corto. La resistencia real a esas distancias depende del entrenamiento de fondo y puede diferir de estos tiempos.
+              Las predicciones de 21K y 42K son estimaciones a partir de un test corto. La resistencia real a esas distancias depende del entrenamiento de fondo y puede diferir de estos tiempos.
             </div>
           )}
         </div>
@@ -665,7 +666,7 @@ export default function EvaluationView({ athletes, currentUserId, notify, athlet
         )}
 
         <div style={{ display: "flex", gap: 10, marginTop: 16, flexWrap: "wrap" }}>
-          <button type="button" onClick={calculate} style={{ background: "linear-gradient(135deg,#e86f28,#ff8a3d)", border: "none", borderRadius: 10, padding: "10px 16px", color: "#fff", fontFamily: "inherit", fontWeight: 800, cursor: "pointer" }}>
+          <button type="button" onClick={calculate} style={{ background: "var(--pf-primary)", border: "none", borderRadius: 10, padding: "10px 16px", color: "#fff", fontFamily: "inherit", fontWeight: 800, cursor: "pointer" }}>
             Calcular
           </button>
           <button
@@ -796,7 +797,7 @@ export default function EvaluationView({ athletes, currentUserId, notify, athlet
                       fontSize: ".72em",
                     }}
                   >
-                    {deletingEvalId === h.id ? "…" : "🗑"}
+                    {deletingEvalId === h.id ? "…" : <Icon name="trash" size={15} style={{ margin: "0 auto" }} />}
                   </button>
                 ) : null}
               </div>

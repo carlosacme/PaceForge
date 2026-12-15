@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Icon from "./shared/Icon";
+import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
 import {
   formatCopInt,
@@ -455,10 +457,10 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
   return (
     <div style={S.page}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 14 }}>
-        <h1 style={{ ...S.pageTitle, marginBottom: 0 }}>🛒 Marketplace</h1>
+        <h1 style={{ ...S.pageTitle, marginBottom: 0 }}>Marketplace</h1>
         {isCoach && !iosApp ? (
-          <button type="button" onClick={() => { setEditingMarketplacePlanId(null); setEditingPlanSnapshot(null); setPlanForm({ title: "", description: "", level: "intermedio", duration_weeks: "8", sessions_per_week: "4", price_cop: "120000", preview_workouts: [] }); setShowPublishModal(true); }} style={{ background: "linear-gradient(135deg,#0ea5e9,#0284c7)", border: "none", borderRadius: 9, padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em" }}>
-            ➕ Publicar plan
+          <button type="button" onClick={() => { setEditingMarketplacePlanId(null); setEditingPlanSnapshot(null); setPlanForm({ title: "", description: "", level: "intermedio", duration_weeks: "8", sessions_per_week: "4", price_cop: "120000", preview_workouts: [] }); setShowPublishModal(true); }} style={{ background: "var(--pf-navy)", border: "none", borderRadius: 9, padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em" }}>
+            <IconLabel icon="plus">Publicar plan</IconLabel>
           </button>
         ) : null}
       </div>
@@ -495,8 +497,8 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
                       </>
                     )}
                     <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button type="button" onClick={() => openEditMarketplacePlan(p)} style={{ border: "1px solid #bae6fd", background: "#f0f9ff", color: "#0369a1", borderRadius: 8, padding: "6px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".74em" }}>✏️ Editar</button>
-                      <button type="button" onClick={() => deleteMarketplacePlanCoach(p)} style={{ border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".74em" }}>🗑️ Eliminar</button>
+                      <button type="button" onClick={() => openEditMarketplacePlan(p)} style={{ border: "1px solid #bae6fd", background: "#f0f9ff", color: "#0369a1", borderRadius: 8, padding: "6px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".74em" }}><IconLabel icon="edit" size={14}>Editar</IconLabel></button>
+                      <button type="button" onClick={() => deleteMarketplacePlanCoach(p)} style={{ border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".74em" }}><IconLabel icon="trash" size={14}>Eliminar</IconLabel></button>
                     </div>
                   </div>
                 );
@@ -534,27 +536,27 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
 
       {isAthlete && (purchasedPlans.length > 0 || loadingPurchasedPlans) ? (
         <div style={{ ...S.card, marginBottom: 14 }}>
-          <div style={{ fontSize: ".72em", letterSpacing: ".12em", textTransform: "uppercase", color: "#64748b", marginBottom: 10 }}>📦 Mis planes adquiridos</div>
+          <div style={{ fontSize: ".72em", letterSpacing: ".12em", textTransform: "uppercase", color: "#64748b", marginBottom: 10 }}>Mis planes adquiridos</div>
           {loadingPurchasedPlans ? <div style={{ color: "#64748b", fontSize: ".84em" }}>Cargando tus planes…</div> : (
             <div style={{ display: "grid", gap: 10 }}>
               {purchasedPlans.map(({ purchaseId, purchasedAt, pricePaid, plan }) => {
                 const alreadySynced = Boolean(calendarSyncDone[String(plan.id)]);
                 return (
-                  <div key={purchaseId} style={{ border: "1px solid #bbf7d0", borderRadius: 12, padding: "12px 14px", background: "linear-gradient(145deg,#f0fdf4,#fff)" }}>
+                  <div key={purchaseId} style={{ border: "1px solid #bbf7d0", borderRadius: 12, padding: "12px 14px", background: "var(--pf-success-soft)" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>✅ {plan.title}</div>
+                        <div style={{ fontWeight: 800, color: "#0f172a", marginBottom: 4 }}>{plan.title}</div>
                         <div style={{ fontSize: ".78em", color: "#64748b" }}>{plan.duration_weeks} semanas · {plan.sessions_per_week} sesiones/sem · {String(plan.level || "")}</div>
                         <div style={{ fontSize: ".75em", color: "#16a34a", fontWeight: 700, marginTop: 4 }}>
                           Comprado el {new Date(purchasedAt).toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" })}{iosApp ? "" : ` · $${Number(pricePaid || 0).toLocaleString("es-CO")} COP`}
                         </div>
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: 8, alignItems: "flex-end" }}>
-                        <button type="button" onClick={() => setSelectedPurchasedPlan(plan)} style={{ background: "linear-gradient(135deg,#16a34a,#22c55e)", border: "none", borderRadius: 9, padding: "9px 14px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em", whiteSpace: "nowrap" }}>Ver plan completo</button>
+                        <button type="button" onClick={() => setSelectedPurchasedPlan(plan)} style={{ background: "var(--pf-success)", border: "none", borderRadius: 9, padding: "9px 14px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em", whiteSpace: "nowrap" }}>Ver plan completo</button>
                         {alreadySynced ? (
-                          <div style={{ fontSize: ".75em", color: "#16a34a", fontWeight: 700, textAlign: "center" }}>✅ Cargado al calendario</div>
+                          <div style={{ fontSize: ".75em", color: "#16a34a", fontWeight: 700, textAlign: "center" }}><IconLabel icon="check" size={14}>Cargado al calendario</IconLabel></div>
                         ) : (
-                          <button type="button" onClick={() => openStartDateModal(plan)} style={{ background: "linear-gradient(135deg,#7c3aed,#a78bfa)", border: "none", borderRadius: 9, padding: "9px 14px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em", whiteSpace: "nowrap" }}>📅 Cargar al calendario</button>
+                          <button type="button" onClick={() => openStartDateModal(plan)} style={{ background: "var(--pf-navy)", border: "none", borderRadius: 9, padding: "9px 14px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".8em", whiteSpace: "nowrap" }}><IconLabel icon="calendar" size={14}>Cargar al calendario</IconLabel></button>
                         )}
                       </div>
                     </div>
@@ -590,17 +592,17 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
                 </div>
                 {iosApp ? null : <div style={{ marginTop: 8, fontSize: ".95em", fontWeight: 800, color: "#0f172a" }}>${formatCopInt(p.price_cop)} COP</div>}
                 <div style={{ marginTop: 6, fontSize: ".78em", color: "#ff8a3d", fontWeight: 700 }}>{ratingStars} {rating > 0 ? rating.toFixed(1) : "0.0"}</div>
-                <button type="button" onClick={() => setSelectedPlan(p)} style={{ marginTop: 10, width: "100%", background: "linear-gradient(135deg,#0d9488,#14b8a6)", border: "none", borderRadius: 8, padding: "8px 10px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>Ver plan</button>
+                <button type="button" onClick={() => setSelectedPlan(p)} style={{ marginTop: 10, width: "100%", background: "var(--pf-navy)", border: "none", borderRadius: 8, padding: "8px 10px", color: "#fff", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>Ver plan</button>
                 {isAdmin ? (
                   <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                    <button type="button" onClick={() => approveMarketplaceRow(p.id)} style={{ flex: 1, minWidth: 100, border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#166534", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>✅ Aprobar</button>
-                    <button type="button" onClick={() => rejectMarketplaceRow(p.id)} style={{ flex: 1, minWidth: 100, border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>❌ Rechazar</button>
+                    <button type="button" onClick={() => approveMarketplaceRow(p.id)} style={{ flex: 1, minWidth: 100, border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#166534", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}><IconLabel icon="check" size={14}>Aprobar</IconLabel></button>
+                    <button type="button" onClick={() => rejectMarketplaceRow(p.id)} style={{ flex: 1, minWidth: 100, border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}><IconLabel icon="x" size={14}>Rechazar</IconLabel></button>
                   </div>
                 ) : null}
                 {canManage && (isCoach || isAdmin) ? (
                   <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
-                    <button type="button" onClick={() => openEditMarketplacePlan(p)} style={{ flex: 1, minWidth: 100, border: "1px solid #bae6fd", background: "#f0f9ff", color: "#0369a1", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>✏️ Editar</button>
-                    <button type="button" onClick={() => deleteMarketplacePlanCoach(p)} style={{ flex: 1, minWidth: 100, border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}>🗑️ Eliminar</button>
+                    <button type="button" onClick={() => openEditMarketplacePlan(p)} style={{ flex: 1, minWidth: 100, border: "1px solid #bae6fd", background: "#f0f9ff", color: "#0369a1", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}><IconLabel icon="edit" size={14}>Editar</IconLabel></button>
+                    <button type="button" onClick={() => deleteMarketplacePlanCoach(p)} style={{ flex: 1, minWidth: 100, border: "1px solid #fecaca", background: "#fef2f2", color: "#b91c1c", borderRadius: 8, padding: "6px 8px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit", fontSize: ".72em" }}><IconLabel icon="trash" size={14}>Eliminar</IconLabel></button>
                   </div>
                 ) : null}
               </div>
@@ -615,15 +617,15 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
           <div style={{ ...S.card, width: "100%", maxWidth: 720, margin: 0, maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", marginBottom: 8 }}>
               <div style={{ fontSize: "1.05em", fontWeight: 900 }}>{selectedPlan.title}</div>
-              <button type="button" onClick={() => setSelectedPlan(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontFamily: "inherit" }}>✕</button>
+              <button type="button" onClick={() => setSelectedPlan(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontFamily: "inherit" }}><Icon name="x" size={16} style={{ margin: "0 auto" }} /></button>
             </div>
             <div style={{ color: "#475569", fontSize: ".86em", marginBottom: 10 }}>{selectedPlan.description || "Sin descripción."}</div>
             {selectedPlanVolume?.start != null ? (
               <div style={{ marginBottom: 12, padding: "12px 14px", borderRadius: 12, border: "1px solid #bae6fd", background: "#f0f9ff" }}>
                 <div style={{ fontSize: ".86em", fontWeight: 800, color: "#0c4a6e", lineHeight: 1.45 }}>
                   {selectedPlanVolume.peak != null && selectedPlanVolume.peak > selectedPlanVolume.start
-                    ? `📊 Este plan arranca en ~${selectedPlanVolume.start} km/semana y llega hasta ~${selectedPlanVolume.peak} km/semana`
-                    : `📊 Este plan se mantiene en ~${selectedPlanVolume.start} km/semana`}
+                    ? `Este plan arranca en ~${selectedPlanVolume.start} km/semana y llega hasta ~${selectedPlanVolume.peak} km/semana`
+                    : `Este plan se mantiene en ~${selectedPlanVolume.start} km/semana`}
                 </div>
                 <div style={{ fontSize: ".78em", color: "#0369a1", marginTop: 6, lineHeight: 1.45 }}>
                   Recomendado si actualmente corres al menos {selectedPlanVolume.start} km por semana.
@@ -631,11 +633,11 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
                 {isAthlete && athleteWeeklyKm != null ? (
                   athleteWeeklyKm >= selectedPlanVolume.start ? (
                     <div style={{ marginTop: 10, padding: "9px 11px", borderRadius: 9, border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#166534", fontSize: ".78em", fontWeight: 700, lineHeight: 1.45 }}>
-                      ✅ Este plan se ajusta a tu volumen actual ({athleteWeeklyKm} km/semana).
+                      Este plan se ajusta a tu volumen actual ({athleteWeeklyKm} km/semana).
                     </div>
                   ) : (
                     <div style={{ marginTop: 10, padding: "9px 11px", borderRadius: 9, border: "1px solid #fde68a", background: "#fffbeb", color: "#92400e", fontSize: ".78em", fontWeight: 700, lineHeight: 1.45 }}>
-                      ⚠️ Este plan arranca en {selectedPlanVolume.start} km/semana y actualmente corres {athleteWeeklyKm} km/semana. Considera un plan de menor volumen o aumenta tu base antes de empezar.
+                      Este plan arranca en {selectedPlanVolume.start} km/semana y actualmente corres {athleteWeeklyKm} km/semana. Considera un plan de menor volumen o aumenta tu base antes de empezar.
                     </div>
                   )
                 ) : null}
@@ -644,14 +646,14 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
             <div style={{ fontSize: ".78em", fontWeight: 800, color: "#334155", marginBottom: 8 }}>Contenido del plan</div>
             <MarketplacePlanWorkoutsAccordion previewWorkouts={getMarketplacePlanWorkoutRows(selectedPlan)} resetKey={selectedPlan.id} lockAfterWeek1={lockAfterWeek1} />
             {!hidePurchaseCta && planPreviewHasLockedWeeks ? (
-              <div style={{ marginTop: 14, marginBottom: 12, padding: "14px 16px", borderRadius: 12, background: "linear-gradient(180deg,#f1f5f9,#fff)", border: "1px solid #e2e8f0", textAlign: "center" }}>
+              <div style={{ marginTop: 14, marginBottom: 12, padding: "14px 16px", borderRadius: 12, background: "var(--pf-bg-muted)", border: "1px solid #e2e8f0", textAlign: "center" }}>
                 <div style={{ fontSize: ".9em", fontWeight: 800, color: "#0f172a", marginBottom: 12, lineHeight: 1.45 }}>Adquiere este plan para desbloquear todas las semanas</div>
-                <button type="button" onClick={() => handleBuyWithWompi(selectedPlan)} disabled={checkoutLoading === String(selectedPlan?.id)} style={{ width: "100%", background: checkoutLoading === String(selectedPlan?.id) ? "#cbd5e1" : "linear-gradient(135deg,#ea580c,#f97316)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: checkoutLoading === String(selectedPlan?.id) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".85em" }}>
+                <button type="button" onClick={() => handleBuyWithWompi(selectedPlan)} disabled={checkoutLoading === String(selectedPlan?.id)} style={{ width: "100%", background: checkoutLoading === String(selectedPlan?.id) ? "#cbd5e1" : "var(--pf-primary)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: checkoutLoading === String(selectedPlan?.id) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".85em" }}>
                   {checkoutLoading === String(selectedPlan?.id) ? "Iniciando pago…" : `Comprar - $${formatCopInt(selectedPlan.price_cop)} COP`}
                 </button>
               </div>
             ) : !hidePurchaseCta ? (
-              <button type="button" onClick={() => handleBuyWithWompi(selectedPlan)} disabled={checkoutLoading === String(selectedPlan?.id)} style={{ width: "100%", background: checkoutLoading === String(selectedPlan?.id) ? "#cbd5e1" : "linear-gradient(135deg,#ea580c,#f97316)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: checkoutLoading === String(selectedPlan?.id) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".85em", marginTop: 10 }}>
+              <button type="button" onClick={() => handleBuyWithWompi(selectedPlan)} disabled={checkoutLoading === String(selectedPlan?.id)} style={{ width: "100%", background: checkoutLoading === String(selectedPlan?.id) ? "#cbd5e1" : "var(--pf-primary)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: checkoutLoading === String(selectedPlan?.id) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".85em", marginTop: 10 }}>
                 {checkoutLoading === String(selectedPlan?.id) ? "Iniciando pago…" : `Comprar - $${formatCopInt(selectedPlan.price_cop)} COP`}
               </button>
             ) : null}
@@ -666,20 +668,20 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", marginBottom: 8 }}>
               <div>
                 <div style={{ fontSize: "1.05em", fontWeight: 900, color: "#0f172a" }}>{selectedPurchasedPlan.title}</div>
-                <div style={{ fontSize: ".72em", color: "#16a34a", fontWeight: 700, marginTop: 4 }}>✅ Plan adquirido — acceso completo</div>
+                <div style={{ fontSize: ".72em", color: "#16a34a", fontWeight: 700, marginTop: 4 }}>Plan adquirido — acceso completo</div>
               </div>
-              <button type="button" onClick={() => setSelectedPurchasedPlan(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontFamily: "inherit" }}>✕</button>
+              <button type="button" onClick={() => setSelectedPurchasedPlan(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontFamily: "inherit" }}><Icon name="x" size={16} style={{ margin: "0 auto" }} /></button>
             </div>
             <div style={{ color: "#475569", fontSize: ".86em", marginBottom: 10 }}>{selectedPurchasedPlan.description || "Sin descripción."}</div>
             <div style={{ fontSize: ".78em", color: "#64748b", marginBottom: 6 }}>Coach: {selectedPurchasedPlan.coach_name || "Coach"} · {selectedPurchasedPlan.duration_weeks} semanas · {selectedPurchasedPlan.sessions_per_week} sesiones/semana</div>
             <div style={{ fontSize: ".78em", fontWeight: 800, color: "#334155", marginBottom: 8 }}>Contenido completo del plan</div>
             <MarketplacePlanWorkoutsAccordion previewWorkouts={getMarketplacePlanWorkoutRows(selectedPurchasedPlan)} resetKey={selectedPurchasedPlan.id} lockAfterWeek1={false} />
             {!calendarSyncDone[String(selectedPurchasedPlan.id)] ? (
-              <button type="button" onClick={() => { setSelectedPurchasedPlan(null); openStartDateModal(selectedPurchasedPlan); }} style={{ marginTop: 14, width: "100%", background: "linear-gradient(135deg,#7c3aed,#a78bfa)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: "pointer", fontFamily: "inherit", fontSize: ".85em" }}>
-                📅 Cargar al calendario
+              <button type="button" onClick={() => { setSelectedPurchasedPlan(null); openStartDateModal(selectedPurchasedPlan); }} style={{ marginTop: 14, width: "100%", background: "var(--pf-navy)", border: "none", borderRadius: 10, padding: "10px 14px", color: "#fff", fontWeight: 900, cursor: "pointer", fontFamily: "inherit", fontSize: ".85em" }}>
+                <IconLabel icon="calendar">Cargar al calendario</IconLabel>
               </button>
             ) : (
-              <div style={{ marginTop: 14, textAlign: "center", color: "#16a34a", fontWeight: 700, fontSize: ".88em" }}>✅ Ya está cargado en tu calendario</div>
+              <div style={{ marginTop: 14, textAlign: "center", color: "#16a34a", fontWeight: 700, fontSize: ".88em" }}><IconLabel icon="check" size={15}>Ya está cargado en tu calendario</IconLabel></div>
             )}
           </div>
         </div>
@@ -689,7 +691,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
       {showStartDateModal && startDatePlan ? (
         <div style={{ position: "fixed", inset: 0, zIndex: 10035, background: "rgba(15,23,42,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 460, margin: 0 }}>
-            <div style={{ fontSize: "1.05em", fontWeight: 900, color: "#0f172a", marginBottom: 6 }}>📅 Configura tu plan</div>
+            <div style={{ fontSize: "1.05em", fontWeight: 900, color: "#0f172a", marginBottom: 6 }}>Configura tu plan</div>
             <div style={{ color: "#475569", fontSize: ".88em", marginBottom: 16, lineHeight: 1.55 }}>
               Configura el inicio de <strong style={{ color: "#0f172a" }}>{startDatePlan.title}</strong>. Selecciona tu fecha de inicio y los días en que entrenarás.
             </div>
@@ -709,7 +711,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
                   return (
                     <button key={i} type="button" disabled={maxReached}
                       onClick={() => setSelectedDays((prev) => prev.includes(i) ? prev.filter((d) => d !== i) : [...prev, i])}
-                      style={{ padding: "10px 0", borderRadius: 8, border: selected ? "2px solid #7c3aed" : "1px solid #e2e8f0", background: selected ? "linear-gradient(135deg,#7c3aed,#a78bfa)" : maxReached ? "#f8fafc" : "#fff", color: selected ? "#fff" : maxReached ? "#cbd5e1" : "#334155", fontWeight: 800, fontSize: ".82em", cursor: maxReached ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
+                      style={{ padding: "10px 0", borderRadius: 8, border: selected ? "2px solid var(--pf-navy)" : "1px solid #e2e8f0", background: selected ? "var(--pf-navy)" : maxReached ? "#f8fafc" : "#fff", color: selected ? "#fff" : maxReached ? "#cbd5e1" : "#334155", fontWeight: 800, fontSize: ".82em", cursor: maxReached ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
                       {label}
                     </button>
                   );
@@ -723,8 +725,8 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
               <button type="button" onClick={() => { setShowStartDateModal(false); setStartDatePlan(null); setSelectedDays([]); }} disabled={loadingCalendarSync} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "10px 14px", color: "#64748b", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".84em" }}>Cancelar</button>
               <button type="button" onClick={loadPlanToCalendar}
                 disabled={loadingCalendarSync || !startDateValue || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)}
-                style={{ background: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "#e2e8f0" : "linear-gradient(135deg,#7c3aed,#a78bfa)", border: "none", borderRadius: 8, padding: "10px 18px", color: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "#64748b" : "#fff", fontWeight: 800, cursor: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".84em" }}>
-                {loadingCalendarSync ? "Cargando…" : "✅ Cargar plan"}
+                style={{ background: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "#e2e8f0" : "var(--pf-navy)", border: "none", borderRadius: 8, padding: "10px 18px", color: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "#64748b" : "#fff", fontWeight: 800, cursor: (loadingCalendarSync || selectedDays.length !== (Number(startDatePlan.sessions_per_week) || 4)) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".84em" }}>
+                {loadingCalendarSync ? "Cargando…" : "Cargar plan"}
               </button>
             </div>
           </div>
@@ -735,7 +737,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
       {showPublishModal ? (
         <div style={{ position: "fixed", inset: 0, zIndex: 10031, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 760, margin: 0, maxHeight: "90vh", overflowY: "auto" }}>
-            <div style={{ fontSize: "1.02em", fontWeight: 900, marginBottom: 10 }}>{editingMarketplacePlanId ? "✏️ Editar plan" : "➕ Publicar plan"}</div>
+            <div style={{ fontSize: "1.02em", fontWeight: 900, marginBottom: 10 }}>{editingMarketplacePlanId ? "Editar plan" : "Publicar plan"}</div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
               <input value={planForm.title} onChange={(e) => setPlanForm((f) => ({ ...f, title: e.target.value }))} placeholder="Título" style={{ gridColumn: "1 / -1", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 10px", fontFamily: "inherit" }} />
               <textarea value={planForm.description} onChange={(e) => setPlanForm((f) => ({ ...f, description: e.target.value }))} rows={3} placeholder="Descripción" style={{ gridColumn: "1 / -1", border: "1px solid #e2e8f0", borderRadius: 8, padding: "9px 10px", fontFamily: "inherit", boxSizing: "border-box" }} />
@@ -771,7 +773,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
             )}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
               <button type="button" onClick={() => { setShowPublishModal(false); setEditingMarketplacePlanId(null); setEditingPlanSnapshot(null); }} style={{ border: "1px solid #e2e8f0", borderRadius: 8, background: "#fff", padding: "8px 12px", cursor: "pointer", fontFamily: "inherit" }}>Cancelar</button>
-              <button type="button" onClick={submitCoachPlan} disabled={savingPlan} style={{ border: "none", borderRadius: 8, background: savingPlan ? "#cbd5e1" : "linear-gradient(135deg,#0ea5e9,#0284c7)", padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: savingPlan ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
+              <button type="button" onClick={submitCoachPlan} disabled={savingPlan} style={{ border: "none", borderRadius: 8, background: savingPlan ? "#cbd5e1" : "var(--pf-navy)", padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: savingPlan ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
                 {savingPlan ? "Guardando…" : editingMarketplacePlanId ? "Guardar cambios" : "Publicar plan"}
               </button>
             </div>

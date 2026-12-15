@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
+import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
 import { userFacingError } from "./shared/appShared";
 
@@ -221,11 +222,11 @@ export default function IntervalsConnect({ athleteId, onNotify, refreshNonce = 0
       padding: "14px 14px 12px",
       borderRadius: 12,
       border: "1px solid rgba(255,138,61,.45)",
-      background: "linear-gradient(145deg,rgba(255,138,61,.12),rgba(248,250,252,.95))",
+      background: "var(--pf-primary-soft)",
       boxShadow: "0 4px 14px rgba(15,23,42,.06)",
     },
     btnPrimary: {
-      background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+      background: "var(--pf-primary)",
       border: "none",
       borderRadius: 8,
       padding: "11px 18px",
@@ -378,7 +379,7 @@ export default function IntervalsConnect({ athleteId, onNotify, refreshNonce = 0
       ) : status?.connected ? (
         <>
           <div style={S.pillOk}>
-            ✅ intervals.icu conectado
+            <IconLabel icon="check" size={15}>intervals.icu conectado</IconLabel>
             {status.auth_type === "api_key" ? " (con API key)" : ""}
           </div>
 

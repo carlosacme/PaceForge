@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import Icon from "./shared/Icon";
 import { supabase } from "../lib/supabase";
 import { checkLibraryWorkout } from "../lib/libraryCheck";
 
@@ -74,7 +75,7 @@ export default function LibraryCheckPanel({ coachUserId, notify, onClose, onFixe
             <div style={{ fontWeight: 800, fontSize: "1em", color: "#0f172a" }}>Revisar biblioteca</div>
             <div style={{ fontSize: ".76em", color: "#475569" }}>Compara los km y minutos guardados con lo que suman los pasos.</div>
           </div>
-          <button type="button" onClick={onClose} aria-label="Cerrar" style={{ ...btn, width: 40, padding: 0 }}>✕</button>
+          <button type="button" onClick={onClose} aria-label="Cerrar" style={{ ...btn, width: 40, padding: 0 }}><Icon name="x" size={16} style={{ margin: "0 auto" }} /></button>
         </div>
 
         <div style={{ padding: "10px 18px 14px", overflowY: "auto", flex: "1 1 auto" }}>
