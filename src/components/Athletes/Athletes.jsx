@@ -6,6 +6,7 @@ import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
 import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
+import CopyWeekModal from "./CopyWeekModal";
 import Icon from "../shared/Icon";
 import StatusBadge from "./StatusBadge";
 import FormaFatigaPanel from "./FormaFatigaPanel";
@@ -48,6 +49,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [fcSaving, setFcSaving] = useState(false);
   const [coachId, setCoachId] = useState(null);
   const [planGenOpen, setPlanGenOpen] = useState(false);
+  const [copyWeekOpen, setCopyWeekOpen] = useState(false);
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -549,6 +551,21 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             >
               <Icon name="target" size={16} /> Generar plan
             </button>
+            {athletes.length > 1 ? (
+              <button type="button" onClick={() => setCopyWeekOpen(true)} className="pf-btn">
+                <Icon name="copy" size={16} /> Copiar semana
+              </button>
+            ) : null}
+            {copyWeekOpen ? (
+              <CopyWeekModal
+                athlete={athlete}
+                athletes={athletes}
+                coachId={coachId}
+                sourceVdot={athleteVdot}
+                notify={notify}
+                onClose={() => setCopyWeekOpen(false)}
+              />
+            ) : null}
             <PushToWatchButton athleteId={athlete?.id} athleteName={athlete?.name} />
             {planGenOpen ? (
               <PlanGeneratorModal
