@@ -53,17 +53,31 @@ export function kindBadge(block) {
   return KIND_BADGE.fast;
 }
 
-/** UI: sin Δ en recuperaciones aunque el objeto traiga delta_s. */
-export function showsDelta(block) {
-  if (!block || block.kind === "rest" || block.kind === "recovery") return false;
-  return block.delta_s != null;
+const isRecoveryKind = (block) => block?.kind === "rest" || block?.kind === "recovery";
+
+/**
+ * Recuperación con desplazamiento real (trotada/caminada): ≥ 100 m. Si estuvo
+ * quieto, el ritmo no dice nada (sería 20:00/km) y no se muestra.
+ */
+const MIN_RECOVERY_DIST_M = 100;
+function recoveryHasPace(block) {
+  return isRecoveryKind(block) && Number(block.actual_dist_m) >= MIN_RECOVERY_DIST_M && block.actual_pace_s != null;
 }
 
+/** Δ en series siempre; en recuperaciones solo si se movió (ver arriba). */
+export function showsDelta(block) {
+  if (!block || block.delta_s == null) return false;
+  if (isRecoveryKind(block)) return recoveryHasPace(block);
+  return true;
+}
+
+/** En recuperaciones el Δ va en gris: más rápido o más lento no es «bien» o «mal». */
 export function deltaDisplay(block) {
   if (!showsDelta(block)) return { text: "—", faster: null };
   const d = Number(block.delta_s);
-  const faster = d <= 0;
-  return { text: `${d <= 0 ? "" : "+"}${Math.round(d)}s`, faster };
+  const text = `${d <= 0 ? "" : "+"}${Math.round(d)}s`;
+  if (isRecoveryKind(block)) return { text, faster: null };
+  return { text, faster: d <= 0 };
 }
 
 export function plannedObjectiveText(block) {
@@ -83,7 +97,7 @@ export function plannedObjectiveText(block) {
 export function actualText(block) {
   if (!block || block.no_data) return "—";
   const bits = [];
-  const skipPace = block.kind === "rest" || block.kind === "recovery";
+  const skipPace = isRecoveryKind(block) && !recoveryHasPace(block);
   if (!skipPace && block.actual_pace_s != null) bits.push(`${fmtPace(block.actual_pace_s)}/km`);
   const dur = fmtDurS(block.actual_dur_s);
   if (dur) bits.push(dur);

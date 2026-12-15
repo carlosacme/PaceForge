@@ -74,9 +74,10 @@ test("TEST 3K 12 bloques: etiquetas RÁPIDO / RECUPERACIÓN / WU / CD", () => {
   assert.equal(kindBadge(result.blocks[1]).key, "fast");
   assert.equal(kindBadge(result.blocks[2]).key, "recovery");
   assert.notEqual(kindBadge(result.blocks[1]).bg, kindBadge(result.blocks[2]).bg);
-  assert.equal(showsDelta(result.blocks[2]), false);
-  assert.equal(showsDelta(result.blocks[9]), false);
-  assert.equal(deltaDisplay(result.blocks[9]).text, "—");
+  // Recuperaciones: Δ en gris (sin verde/naranja), con ritmo si hubo desplazamiento.
+  assert.equal(deltaDisplay(result.blocks[2]).faster, null);
+  assert.equal(deltaDisplay(result.blocks[9]).faster, null);
+  assert.equal(showsDelta(result.blocks[9]), result.blocks[9].actual_dist_m >= 100 && result.blocks[9].delta_s != null);
   assert.equal(shouldShowKmSplits(result), false);
   assert.match(plannedObjectiveText(result.blocks[0]), /\/km/);
   assert.match(actualText(result.blocks[10]), /3\.00 km/);
@@ -170,4 +171,14 @@ test("seriesCompliance: cuenta en ritmo / rápidas / lentas y la variación", as
   assert.equal(r.spread, 14);
   assert.equal(r.verdict, "Algo irregular");
   assert.equal(seriesCompliance([rep(255)]), null);
+});
+
+test("recuperación trotada: muestra ritmo y Δ en gris; quieto: sin ritmo", async () => {
+  const { actualText, deltaDisplay, showsDelta } = await import("./registroComparisonView.js");
+  const trot = { kind: "recovery", actual_pace_s: 362, actual_dur_s: 145, actual_dist_m: 401, planned_pace_s: 408, delta_s: -46 };
+  assert.equal(actualText(trot), "6:02/km · 2:25 · 401 m");
+  assert.deepEqual(deltaDisplay(trot), { text: "-46s", faster: null });
+  const quieto = { kind: "rest", actual_pace_s: 1500, actual_dur_s: 90, actual_dist_m: 60, delta_s: 900 };
+  assert.equal(showsDelta(quieto), false);
+  assert.doesNotMatch(actualText(quieto), /\/km/);
 });
