@@ -128,6 +128,8 @@ export default function RegistroPaceChart({ blocks, kmSplits }) {
             <XAxis
               dataKey="label"
               interval={0}
+              // En celular con muchos bloques solo el número (el nombre está en la tabla).
+              tickFormatter={(v) => (rows.length > 5 && typeof window !== "undefined" && window.innerWidth < 640 ? String(v).split(" ")[0] : v)}
               tick={{ fontSize: 10, fill: "#64748b" }}
               axisLine={{ stroke: "#e2e8f0" }}
               tickLine={false}

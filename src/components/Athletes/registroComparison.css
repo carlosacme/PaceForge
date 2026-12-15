@@ -13,15 +13,14 @@
   border-radius: 8px;
 }
 
-@media (prefers-color-scheme: dark) {
-  .pf-reg-compare {
-    --pf-reg-text: #e2e8f0;
-    --pf-reg-muted: #94a3b8;
-    --pf-reg-line: #334155;
-    --pf-reg-bg: #0f172a;
-    --pf-reg-card: #1e293b;
-    --pf-reg-note: #cbd5e1;
-  }
+/* Modo oscuro de la app (no el del sistema: el usuario puede forzar claro). */
+html.pf-dark .pf-reg-compare {
+  --pf-reg-text: #e2e8f0;
+  --pf-reg-muted: #94a3b8;
+  --pf-reg-line: #334155;
+  --pf-reg-bg: #0f172a;
+  --pf-reg-card: #1e293b;
+  --pf-reg-note: #cbd5e1;
 }
 
 .pf-reg-badge {
@@ -43,14 +42,12 @@
 .pf-reg-badge-easy { background: #1d4ed8; color: #fff; }
 .pf-reg-badge-tempo { background: #d97706; color: #fff; }
 
-@media (prefers-color-scheme: dark) {
-  .pf-reg-badge-fast { background: #fb7185; color: #4c0519; }
-  .pf-reg-badge-recovery { background: #2dd4bf; color: #042f2e; }
-  .pf-reg-badge-warmup { background: #fdba74; color: #431407; }
-  .pf-reg-badge-cooldown { background: #94a3b8; color: #0f172a; }
-  .pf-reg-badge-easy { background: #93c5fd; color: #1e3a8a; }
-  .pf-reg-badge-tempo { background: #fbbf24; color: #451a03; }
-}
+html.pf-dark .pf-reg-badge-fast { background: #fb7185; color: #4c0519; }
+html.pf-dark .pf-reg-badge-recovery { background: #2dd4bf; color: #042f2e; }
+html.pf-dark .pf-reg-badge-warmup { background: #fdba74; color: #431407; }
+html.pf-dark .pf-reg-badge-cooldown { background: #94a3b8; color: #0f172a; }
+html.pf-dark .pf-reg-badge-easy { background: #93c5fd; color: #1e3a8a; }
+html.pf-dark .pf-reg-badge-tempo { background: #fbbf24; color: #451a03; }
 
 .pf-reg-chip {
   display: inline-block;
@@ -125,4 +122,105 @@
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px dashed var(--pf-reg-line);
+}
+
+/* ---- Ventana del registro: cabecera con cifras grandes + pestañas ---- */
+.pf-reg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10010;
+  background: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.pf-reg-sheet {
+  background: #fff;
+  border-radius: 20px;
+  width: min(100%, 980px);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35);
+}
+.pf-reg-hero {
+  background: #0d1f38;
+  padding: 20px 22px 18px;
+  flex-shrink: 0;
+}
+.pf-reg-hero-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  min-width: 40px;
+  justify-content: center;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.84em;
+  cursor: pointer;
+}
+.pf-reg-hero-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.pf-reg-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+.pf-reg-stat {
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 10px 12px;
+  min-width: 0;
+}
+.pf-reg-stat-label { font-size: 0.7em; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+.pf-reg-stat-value { font-size: 1.7em; font-weight: 900; color: #fff; line-height: 1.15; margin-top: 2px; white-space: nowrap; }
+.pf-reg-stat-unit { font-size: 0.5em; font-weight: 800; color: #fdba74; }
+.pf-reg-stat-sub { font-size: 0.72em; color: #94a3b8; margin-top: 2px; }
+.pf-reg-coach-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: none;
+  background: #ea580c;
+  color: #fff;
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.86em;
+  cursor: pointer;
+  text-align: left;
+}
+.pf-reg-tabs { padding: 12px 18px 0; flex-shrink: 0; }
+.pf-reg-body { padding: 14px 18px 20px; overflow-y: auto; flex: 1 1 auto; }
+html.pf-dark .pf-reg-sheet { background: #131c2b; }
+
+@media (max-width: 640px) {
+  .pf-reg-overlay { padding: 0; align-items: stretch; }
+  .pf-reg-sheet { border-radius: 0; max-height: none; height: 100%; }
+  .pf-reg-hero { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px; }
+  .pf-reg-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+  .pf-reg-stat { padding: 8px 8px; border-radius: 12px; }
+  .pf-reg-stat-label { font-size: 0.6em; letter-spacing: 0.04em; }
+  .pf-reg-stat-value { font-size: 1.12em; }
+  .pf-reg-stat-unit { display: block; font-size: 0.62em; margin-top: 1px; }
+  .pf-reg-stat-sub { display: none; }
+  .pf-reg-hide-sm { display: none; }
+  .pf-reg-tabs { padding: 10px 12px 0; }
+  .pf-reg-body { padding: 12px 12px calc(20px + env(safe-area-inset-bottom, 0px)); }
+  /* La tabla cabe en el ancho del celular: las cifras parten en líneas. */
+  .pf-reg-table { font-size: 0.8em; }
+  .pf-reg-table .num { white-space: normal; }
+  .pf-reg-table th, .pf-reg-table td { padding-left: 4px; padding-right: 4px; }
 }
