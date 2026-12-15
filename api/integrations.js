@@ -597,6 +597,47 @@ async function pullActivityCore(athleteId, workoutId) {
 }
 
 // Ruta HTTP: envuelve pullActivityCore y traduce el resultado a res.
+/**
+ * "Sincronizar ahora" (atleta o coach): trae de intervals.icu las actividades
+ * de los últimos 3 días y completa los entrenos pendientes de esas fechas con
+ * la misma lógica del webhook (idempotente por intervals_activity_id: una
+ * actividad ya usada no marca dos veces). Cubre el caso de webhooks perdidos
+ * sin esperar al cron de las 8:00.
+ */
+async function actionSyncNow(res, athleteId) {
+  const conn = await getConnection(athleteId);
+  if (!conn) return jsonError(res, 400, "No tienes intervals.icu conectado");
+  const hoy = localDateStr(-5);
+  const desde = localDateStr(-5, Date.now() - 2 * 86400000);
+  const icuAth = conn.provider_athlete_id || "0";
+  const r = await icuFetch(conn, `/athlete/${encodeURIComponent(icuAth)}/activities?oldest=${desde}&newest=${hoy}`);
+  if (!r.ok) return jsonError(res, 502, `intervals.icu respondió ${r.status}`);
+  const activities = (Array.isArray(r.data) ? r.data : [])
+    .sort((a, b) => String(a.start_date_local || a.start_date || "").localeCompare(String(b.start_date_local || b.start_date || "")));
+
+  let marked = 0;
+  const results = [];
+  for (const act of activities) {
+    try {
+      const pr = await autoCompleteFromWebhook(conn, act);
+      if (pr?.marked) marked += 1;
+      results.push({ activity_id: act.id, workout_id: pr?.workout_id ?? null, marked: Boolean(pr?.marked), reason: pr?.reason || null });
+    } catch (e) {
+      results.push({ activity_id: act.id, marked: false, reason: e?.message || "error" });
+    }
+  }
+  try {
+    await sb(`device_connections?id=eq.${conn.id}`, {
+      method: "PATCH", prefer: "return=minimal",
+      body: { last_pull_at: new Date().toISOString(), updated_at: new Date().toISOString() },
+    });
+  } catch (e) {
+    console.warn("[sync-now] no se pudo sellar last_pull_at:", e.message);
+  }
+  console.log(`[sync-now] atleta ${athleteId}: actividades=${activities.length} marcadas=${marked}`);
+  return res.status(200).json({ ok: true, from: desde, to: hoy, activities: activities.length, marked, results });
+}
+
 async function actionPullActivity(res, athleteId, workoutId) {
   const result = await pullActivityCore(athleteId, workoutId);
   if (!result.ok) return jsonError(res, 400, result.reason);
@@ -1253,6 +1294,7 @@ export default async function handler(req, res) {
       case "activity-intervals": return await actionActivityIntervals(res, athlete_id, body.activity_id);
       case "activity-map":  return await actionActivityMap(res, athlete_id, body.workout_id);
       case "vdot-resync":   return await actionVdotResync(res, athlete_id);
+      case "sync-now":      return await actionSyncNow(res, athlete_id);
       case "oauth-start":   return await actionOauthStart(res, athlete_id, user.id);
       default:              return jsonError(res, 400, `Acción no soportada: ${action}`);
     }
