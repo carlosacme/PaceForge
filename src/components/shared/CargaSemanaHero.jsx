@@ -73,7 +73,7 @@ function MetricCard({ statusColor, label, value, hint, valueColor }) {
         />
         <div style={{ fontSize: ".72em", color: "#64748b", fontWeight: 700 }}>{label}</div>
       </div>
-      <div style={{ fontSize: "1.2em", fontWeight: 900, color: valueColor || "#0f172a", fontFamily: valueColor ? undefined : "monospace" }}>
+      <div style={{ fontSize: "1.2em", fontWeight: 900, color: valueColor || "#0f172a", fontVariantNumeric: "tabular-nums" }}>
         {value}
       </div>
       {hint ? (

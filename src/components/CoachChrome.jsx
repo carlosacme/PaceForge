@@ -1,4 +1,6 @@
 import React, { Suspense, useState, useEffect } from "react";
+import Icon from "./shared/Icon";
+import { ICON_NAMES } from "../lib/iconPaths";
 import AdminPanel from "./Admin";
 import Dashboard from "./Dashboard";
 import InstallAppButton from "./InstallAppButton";
@@ -164,7 +166,11 @@ export default function CoachChrome({
                   onClick={() => goCoachView(item.id)}
                   style={{ ...S.navBtn, ...(active ? S.navBtnActive : {}) }}
                 >
-                  <span style={{ fontSize: "1.15em", color: item.color, width: 22, textAlign: "center" }}>{item.icon}</span>
+                  {ICON_NAMES.includes(item.icon) ? (
+                    <Icon name={item.icon} size={19} />
+                  ) : (
+                    <span style={{ fontSize: "1.15em", color: item.color, width: 22, textAlign: "center" }}>{item.icon}</span>
+                  )}
                   <span>{item.label}</span>
                 </button>
               );
@@ -172,7 +178,10 @@ export default function CoachChrome({
           </nav>
           <div style={S.sidebarFooter}>
             <div style={{ fontSize: ".82em", color: "#64748b", fontWeight: 600 }}>
-              👤 {profile?.name || session?.user?.email?.split("@")[0] || "Coach"}
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                <Icon name="user" size={16} />
+                {profile?.name || session?.user?.email?.split("@")[0] || "Coach"}
+              </span>
             </div>
             <div style={{ fontSize: ".7em", color: "#94a3b8", marginTop: 4 }}>
               {athletes.length} atletas · {athletes.reduce((a, b) => a + b.weekly_km, 0)} km
@@ -474,14 +483,15 @@ export default function CoachChrome({
                 key={`m-${item.id}`}
                 type="button"
                 onClick={() => goCoachView(item.id)}
+                aria-current={active ? "page" : undefined}
                 style={{
-                  color: active ? "#c2410c" : "#64748b",
-                  background: active ? "rgba(255,138,61, 0.14)" : "transparent",
+                  color: active ? "#c2410c" : "#475569",
+                  background: active ? "#fff7ed" : "transparent",
                   fontWeight: active ? 800 : 600,
                 }}
               >
-                <span className="pf-bnav-icon" style={{ color: item.color }}>
-                  {item.icon}
+                <span className="pf-bnav-icon" style={{ color: ICON_NAMES.includes(item.icon) ? "currentColor" : item.color }}>
+                  {ICON_NAMES.includes(item.icon) ? <Icon name={item.icon} size={21} /> : item.icon}
                 </span>
                 <span style={{ fontSize: "0.62rem", lineHeight: 1.15, textAlign: "center" }}>{item.shortLabel || item.label}</span>
               </button>

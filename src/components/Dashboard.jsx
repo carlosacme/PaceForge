@@ -444,10 +444,10 @@ function Dashboard({
       )}
 
       {dashLoading ? (
-        <div style={{ color: "#94a3b8", padding: "24px 0" }}>Cargando métricas desde Supabase…</div>
+        <div style={{ color: "#94a3b8", padding: "24px 0" }}>Cargando métricas…</div>
       ) : (
         <>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14, marginBottom: 28 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(150px, 42vw), 1fr))", gap: 10, marginBottom: 24 }}>
             {[
               { label: "Atletas activos", value: athletes.length, sub: "Registrados bajo tu cuenta", icon: "🏃", color: "#ff8a3d" },
               { label: "Plan (todos los workouts)", value: `${weekKm.planned} km`, sub: "Suma del km planeado de todos los workouts de esta semana", icon: "📍", color: "#3b82f6" },
@@ -493,16 +493,18 @@ function Dashboard({
                 color: "#a855f7",
               },
             ].map((s, i) => (
-              <div key={i} style={S.card}>
-                <div style={{ fontSize: "1.8em", marginBottom: 8 }}>{s.icon}</div>
-                <div style={{ fontSize: "2em", fontWeight: 700, color: s.color, fontFamily: "monospace", lineHeight: 1.1 }}>{s.value}</div>
-                <div style={{ fontSize: ".75em", color: "#64748b", marginTop: 6 }}>{s.label}</div>
-                <div style={{ fontSize: ".68em", color: "#475569", marginTop: 8, lineHeight: 1.35 }}>{s.sub}</div>
+              <div key={i} style={{ ...S.card, padding: 16, display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: ".78em", color: "#475569", fontWeight: 700 }}>
+                  <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 999, background: s.color, flexShrink: 0 }} />
+                  {s.label}
+                </div>
+                <div style={{ fontSize: "1.7em", fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums", lineHeight: 1.15 }}>{s.value}</div>
+                <div style={{ fontSize: ".72em", color: "#475569", lineHeight: 1.4 }}>{s.sub}</div>
               </div>
             ))}
           </div>
 
-          <div style={{ fontSize: ".72em", letterSpacing: ".15em", color: "#475569", textTransform: "uppercase", marginBottom: 14 }}>Detalle por atleta</div>
+          <h2 style={{ fontSize: "1em", fontWeight: 800, color: "#0f172a", margin: "0 0 12px" }}>Detalle por atleta</h2>
           <div style={{ ...S.card, padding: 0, overflow: "hidden", marginBottom: 24 }}>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: ".82em" }}>
@@ -530,7 +532,7 @@ function Dashboard({
                         style={{ borderTop: "1px solid #e2e8f0", cursor: "pointer" }}
                       >
                         <td style={{ padding: "12px 14px", color: "#0f172a", fontWeight: 600 }}>{a.name}</td>
-                        <td style={{ padding: "12px 14px", color: "#64748b", fontFamily: "monospace" }}>
+                        <td style={{ padding: "12px 14px", color: "#64748b", fontVariantNumeric: "tabular-nums" }}>
                           {km.planned > 0 || km.actual > 0 ? (
                             <>
                               Plan {km.planned} ·{" "}
@@ -547,7 +549,7 @@ function Dashboard({
                           <ProgressBar value={sessions.done} total={sessions.total || 1} color={adherencePct >= 70 ? "#22c55e" : adherencePct >= 40 ? "#ff8a3d" : "#ef4444"} />
                         </td>
                         <td style={{ padding: "12px 14px", color: "#94a3b8", maxWidth: 200 }}>{raceName}</td>
-                        <td style={{ padding: "12px 14px", color: "#cbd5e1", fontFamily: "monospace" }}>
+                        <td style={{ padding: "12px 14px", color: "#cbd5e1", fontVariantNumeric: "tabular-nums" }}>
                           {daysLeft == null ? "—" : `${daysLeft} ${daysLeft === 1 ? "día" : "días"}`}
                         </td>
                       </tr>
@@ -558,7 +560,7 @@ function Dashboard({
             </div>
           </div>
 
-          <div style={{ fontSize: ".72em", letterSpacing: ".15em", color: "#475569", textTransform: "uppercase", marginBottom: 14 }}>Plan (km programados esta semana, por atleta)</div>
+          <h2 style={{ fontSize: "1em", fontWeight: 800, color: "#0f172a", margin: "0 0 12px" }}>Km programados esta semana, por atleta</h2>
           <div style={{ ...S.card, padding: "18px 16px 22px" }}>
             {athletes.length === 0 ? (
               <div style={{ color: "#64748b", fontSize: ".85em" }}>Sin datos para graficar.</div>
@@ -617,7 +619,7 @@ function Dashboard({
                       <div style={{ fontSize: ".62em", color: "#94a3b8", textAlign: "center", lineHeight: 1.2, wordBreak: "break-word" }}>
                         {(a.name || "").split(/\s+/)[0]}
                       </div>
-                      <div style={{ fontSize: ".65em", color: "#64748b", fontFamily: "monospace" }}>{km} plan</div>
+                      <div style={{ fontSize: ".65em", color: "#64748b", fontVariantNumeric: "tabular-nums" }}>{km} plan</div>
                     </div>
                   );
                 })}

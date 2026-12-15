@@ -2,11 +2,12 @@ import { useState, useEffect, useMemo, useCallback } from "react";
 import { isIosApp } from "../lib/platform";
 
 const COACH_NAV_BASE_ITEMS = [
-  { id: "dashboard", icon: "▤", label: "Panel", shortLabel: "Inicio", color: "#ff8a3d" },
-  { id: "athletes", icon: "◉", label: "Atletas", shortLabel: "Atletas", color: "#3b82f6" },
-  { id: "training", icon: "💪", label: "Entrenamientos", shortLabel: "Entreno", color: "#ea580c" },
-  { id: "library", icon: "◈", label: "Biblioteca", shortLabel: "Biblio", color: "#6366f1" },
-  { id: "marketplace", icon: "🛒", label: "Marketplace", shortLabel: "Market", color: "#0ea5e9" },
+  // icon = nombre de <Icon> (SVG); el color lo toma del estado activo/inactivo.
+  { id: "dashboard", icon: "dashboard", label: "Panel", shortLabel: "Inicio" },
+  { id: "athletes", icon: "users", label: "Atletas", shortLabel: "Atletas" },
+  { id: "training", icon: "run", label: "Entrenamientos", shortLabel: "Entreno" },
+  { id: "library", icon: "book", label: "Biblioteca", shortLabel: "Biblio" },
+  { id: "marketplace", icon: "store", label: "Marketplace", shortLabel: "Market" },
 ];
 
 const TAB_KEY_ATHLETES = "raf_tab_atletas";
@@ -70,9 +71,9 @@ export function useCoachNavigation({ session, profile, onCloseAddAthleteForm }) 
   const coachNavItems = useMemo(() => {
     const role = profile?.role;
     const items = [...COACH_NAV_BASE_ITEMS];
-    items.push({ id: "settings", icon: "⚙", label: "Configuración", shortLabel: "Ajustes", color: "#64748b" });
+    items.push({ id: "settings", icon: "settings", label: "Configuración", shortLabel: "Ajustes" });
     if (role === "admin") {
-      items.push({ id: "admin", icon: "🔐", label: "Admin", shortLabel: "Admin", color: "#7c3aed" });
+      items.push({ id: "admin", icon: "user", label: "Admin", shortLabel: "Admin" });
     }
     return iosApp ? items.filter((item) => item.id !== "marketplace") : items;
   }, [profile?.role, iosApp]);

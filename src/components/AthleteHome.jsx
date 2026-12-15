@@ -9,6 +9,8 @@ import AchievementsGrid from "./AthleteHome/AchievementsGrid";
 import AthleteFormaFatigaPanel from "./AthleteHome/AthleteFormaFatigaPanel";
 import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./AthleteHome/AthleteProgressPanel";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
+import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
+import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
@@ -763,8 +765,8 @@ export default function AthleteHome({ profile }) {
             gap: 10,
             padding: "10px 14px",
             borderRadius: 12,
-            background: "linear-gradient(135deg, rgba(255,138,61,.1), rgba(251,191,36,.08))",
-            border: "1px solid rgba(255,138,61,.3)",
+            background: "#fff7ed",
+            border: "1px solid #fed7aa",
             marginBottom: 12,
           }}
         >
@@ -794,9 +796,10 @@ export default function AthleteHome({ profile }) {
               display: "inline-flex",
               alignItems: "center",
               gap: 6,
-              background: "linear-gradient(135deg,#ff8a3d,#ea580c)",
+              background: "#ea580c",
               border: "none",
               borderRadius: 999,
+              minHeight: 36,
               padding: "7px 14px",
               color: "#fff",
               fontWeight: 800,
@@ -806,7 +809,7 @@ export default function AthleteHome({ profile }) {
               boxShadow: "0 2px 8px rgba(234,88,12,.28)",
             }}
           >
-            <span aria-hidden="true">💬</span> Chat
+            <Icon name="chat" size={16} /> Chat
           </button>
         </div>
       ) : null}
@@ -815,8 +818,8 @@ export default function AthleteHome({ profile }) {
           style={{
             padding: "14px 16px",
             borderRadius: 12,
-            background: "linear-gradient(135deg, rgba(255,138,61,.1), rgba(251,191,36,.08))",
-            border: "1px solid rgba(255,138,61,.3)",
+            background: "#fff7ed",
+            border: "1px solid #fed7aa",
             marginBottom: 12,
           }}
         >
@@ -911,22 +914,14 @@ export default function AthleteHome({ profile }) {
       />
 
 
-      <nav className="pf-athlete-bottom-nav" aria-label="Navegación atleta" style={{ position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 9999, display: "flex", flexDirection: "row", justifyContent: "space-around", alignItems: "center", background: "white", borderTop: "1px solid #e2e8f0", padding: "8px 0 12px 0", height: "60px" }}>
-        <button type="button" style={{ minWidth: 60, color: athleteActiveTab === "home" ? "#c2410c" : "#64748b", background: athleteActiveTab === "home" ? "rgba(255,138,61,.14)" : "transparent", fontWeight: athleteActiveTab === "home" ? 800 : 600 }} onClick={() => handleAthleteNavTabChange("home")}><span className="pf-bnav-icon">🏠</span><span style={{ fontSize: "10px" }}>Inicio</span></button>
-        {iosApp ? null : (
-        <button type="button" style={{ minWidth: 60, color: athleteActiveTab === "marketplace" ? "#c2410c" : "#64748b", background: athleteActiveTab === "marketplace" ? "rgba(255,138,61,.14)" : "transparent", fontWeight: athleteActiveTab === "marketplace" ? 800 : 600 }} onClick={() => handleAthleteNavTabChange("marketplace")}><span className="pf-bnav-icon">🛒</span><span style={{ fontSize: "10px" }}>Market</span></button>
-        )}
-        <button type="button" style={{ minWidth: 60, color: athleteActiveTab === "challenges" ? "#c2410c" : "#64748b", background: athleteActiveTab === "challenges" ? "rgba(255,138,61,.14)" : "transparent", fontWeight: athleteActiveTab === "challenges" ? 800 : 600 }} onClick={() => handleAthleteNavTabChange("challenges")}><span className="pf-bnav-icon">🏆</span><span style={{ fontSize: "10px" }}>Retos</span></button>
-        <button type="button" style={{ minWidth: 60, color: athleteActiveTab === "eval" ? "#c2410c" : "#64748b", background: athleteActiveTab === "eval" ? "rgba(255,138,61,.14)" : "transparent", fontWeight: athleteActiveTab === "eval" ? 800 : 600 }} onClick={() => handleAthleteNavTabChange("eval")}><span className="pf-bnav-icon">⚡</span><span style={{ fontSize: "10px" }}>Eval</span></button>
-        <button type="button" style={{ minWidth: 60, color: athleteActiveTab === "profile" ? "#c2410c" : "#64748b", background: athleteActiveTab === "profile" ? "rgba(255,138,61,.14)" : "transparent", fontWeight: athleteActiveTab === "profile" ? 800 : 600 }} onClick={() => handleAthleteNavTabChange("profile")}><span className="pf-bnav-icon">👤</span><span style={{ fontSize: "10px" }}>Perfil</span></button>
-      </nav>
+      <AthleteBottomNav active={athleteActiveTab} onChange={handleAthleteNavTabChange} iosApp={iosApp} />
 
       {athleteActiveTab !== "home" ? (
         <div style={{ position: "fixed", inset: 0, zIndex: 9988, background: "rgba(15,23,42,.4)", display: "flex", alignItems: "flex-end" }}>
           <div className="pf-ios-safe-top pf-athlete-sheet-pad" style={{ width: "100%", height: "100%", background: "#fff", borderTopLeftRadius: 18, borderTopRightRadius: 18, overflowY: "auto", padding: 16, paddingBottom: 94 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <div style={{ fontSize: "1.05em", fontWeight: 900, color: "#0f172a" }}>
-                {athleteActiveTab === "marketplace" ? "🛒 Marketplace" : athleteActiveTab === "challenges" ? "🏆 Retos" : athleteActiveTab === "eval" ? "⚡ Evaluación VDOT" : "👤 Perfil"}
+                {athleteActiveTab === "marketplace" ? "Marketplace" : athleteActiveTab === "challenges" ? "Retos" : athleteActiveTab === "eval" ? "Evaluación VDOT" : "Perfil"}
               </div>
               <button type="button" onClick={() => handleAthleteNavTabChange("home")} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", color: "#475569", fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>✕</button>
             </div>

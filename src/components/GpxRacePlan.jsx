@@ -332,14 +332,14 @@ export default function GpxRacePlan({ athletes = [], coachUserId, notify, onSave
                     return (
                       <tr key={i} style={{ borderTop: "1px solid #f1f5f9" }}>
                         <td style={{ padding: "8px 12px", fontWeight: 700 }}>{i + 1}</td>
-                        <td style={{ padding: "8px 12px", textAlign: "right", fontFamily: "monospace" }}>{seg.distance_km.toFixed(2)}</td>
+                        <td style={{ padding: "8px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{seg.distance_km.toFixed(2)}</td>
                         <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: g > 1 ? "#b45309" : g < -1 ? "#0369a1" : "#334155" }}>
                           {g >= 0 ? "+" : ""}{g.toFixed(1)}%
                         </td>
                         <td style={{ padding: "8px 12px", textAlign: "right", color: "#64748b" }}>
                           {Math.round(seg.elev_gain_m)} / {Math.round(seg.elev_loss_m)}
                         </td>
-                        <td style={{ padding: "8px 12px", textAlign: "right", fontFamily: "monospace", fontWeight: 800 }}>
+                        <td style={{ padding: "8px 12px", textAlign: "right", fontVariantNumeric: "tabular-nums", fontWeight: 800 }}>
                           {adj != null ? `${fmtPace(adj)}/km` : "—"}
                         </td>
                       </tr>

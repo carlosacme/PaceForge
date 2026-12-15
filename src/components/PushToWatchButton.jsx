@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { supabase } from "../lib/supabase";
+import Icon from "./shared/Icon";
 
 /**
  * PushToWatchButton
@@ -89,9 +90,9 @@ export default function PushToWatchButton({ athleteId, athleteName }) {
 
   return (
     <div style={{ display: "inline-block" }}>
-      <button type="button" onClick={handlePush} disabled={busy} style={S.btn}
+      <button type="button" onClick={handlePush} disabled={busy} className="pf-btn"
         title={`Envía los entrenamientos pendientes al reloj de ${athleteName || "el atleta"}`}>
-        {busy ? "Enviando…" : "📲 Enviar al reloj"}
+        <Icon name="watch" size={16} /> {busy ? "Enviando…" : "Enviar al reloj"}
       </button>
 
       {error && (
