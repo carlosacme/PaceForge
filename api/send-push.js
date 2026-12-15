@@ -17,7 +17,9 @@ import {
 } from "../lib/streakRisk.js";
 import {
   athleteWeekSummary,
-  closedAndPreviousWeekRanges,
+  summaryWeekRanges,
+  nextWeekPreview,
+  nextWeekSentence,
   rowsInRange,
   weeklySummaryCopy,
 } from "../lib/weekStats.js";
@@ -387,22 +389,22 @@ async function handleDailyReminders(req, res) {
 }
 
 async function handleWeeklySummary(req, res) {
-  // Cron: lunes 13:00 UTC = 08:00 COT, una hora después del remind diario
-  // (12:00 UTC) para no disparar dos FCM al mismo atleta en el mismo segundo.
+  // Cron: domingo 23:00 UTC = 18:00 COT. Resume la semana que cierra hoy y
+  // anticipa la siguiente; va dos horas antes del aviso de "mañana" (01:00 UTC).
   const { supabase, error: cfgError } = adminClient();
   if (!supabase) return res.status(500).json({ error: cfgError });
 
   const today = cronDate(req);
   const dry = isDryRun(req);
-  const range = closedAndPreviousWeekRanges(today);
+  const range = summaryWeekRanges(today);
   console.log("[weekly] date:", today, range.closedFrom, "→", range.closedTo, dry ? "(dry)" : "");
 
   let rows;
   try {
     rows = await fetchWorkoutsInRange(supabase, {
       from: range.prevFrom,
-      to: range.closedTo,
-      columns: "athlete_id,scheduled_date,done,total_km,actual_distance_km,manual_distance_km,structure",
+      to: range.nextTo,
+      columns: "athlete_id,scheduled_date,done,total_km,actual_distance_km,manual_distance_km,structure,title,type",
     });
   } catch (e) {
     console.error("[weekly] workouts:", e.message);
@@ -422,7 +424,8 @@ async function handleWeeklySummary(req, res) {
     const closedRows = rowsInRange(athleteRows, range.closedFrom, range.closedTo);
     if (!closedRows.length) continue;
     const prevRows = rowsInRange(athleteRows, range.prevFrom, range.prevTo);
-    summaries.push({ athleteId, summary: athleteWeekSummary(closedRows, prevRows) });
+    const next = nextWeekPreview(rowsInRange(athleteRows, range.nextFrom, range.nextTo));
+    summaries.push({ athleteId, summary: athleteWeekSummary(closedRows, prevRows), next });
   }
 
   if (!summaries.length) {
@@ -455,12 +458,14 @@ async function handleWeeklySummary(req, res) {
   let devices = 0;
   const dryLog = [];
 
-  for (const { athleteId, summary } of summaries) {
+  for (const { athleteId, summary, next } of summaries) {
     const userId = userForAthlete(users, athleteId);
     if (!userId || already.has(userId)) continue;
     const targets = targetsFor(userId);
     if (!targets.length) continue;
-    const { title, body } = weeklySummaryCopy(summary);
+    const copy = weeklySummaryCopy(summary);
+    const title = copy.title;
+    const body = `${copy.body} ${nextWeekSentence(next)}`;
     const outcome = await deliverOrDry({
       dry,
       targets,
@@ -473,7 +478,7 @@ async function handleWeeklySummary(req, res) {
     devices += outcome.delivered;
     if (outcome.delivered > 0) {
       sent += 1;
-      dryLog.push({ kind: WEEKLY_KIND, userId, athleteId, summary, title, body });
+      dryLog.push({ kind: WEEKLY_KIND, userId, athleteId, summary, next, title, body });
       console.log(`[weekly] ${userId}: ${body}`);
     }
   }
