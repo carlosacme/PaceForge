@@ -158,6 +158,11 @@ html.pf-dark [style*="; background: rgb(238, 242, 247)"],
 html.pf-dark [style^="background-color: rgb(238, 242, 247)"],
 html.pf-dark [style*="; background-color: rgb(238, 242, 247)"] { background-color: #1c273b !important; }
 
+html.pf-dark [style^="background: rgb(220, 248, 198)"],
+html.pf-dark [style*="; background: rgb(220, 248, 198)"],
+html.pf-dark [style^="background-color: rgb(220, 248, 198)"],
+html.pf-dark [style*="; background-color: rgb(220, 248, 198)"] { background-color: #1d3a26 !important; }
+
 html.pf-dark [style^="color: rgb(15, 23, 42)"],
 html.pf-dark [style*="; color: rgb(15, 23, 42)"] { color: #e8edf4 !important; }
 
@@ -235,6 +240,9 @@ html.pf-dark [style*="; color: rgb(124, 45, 18)"] { color: #fdba74 !important; }
 
 html.pf-dark [style^="color: rgb(15, 118, 110)"],
 html.pf-dark [style*="; color: rgb(15, 118, 110)"] { color: #5eead4 !important; }
+
+html.pf-dark [style^="color: rgb(63, 98, 18)"],
+html.pf-dark [style*="; color: rgb(63, 98, 18)"] { color: #a3e635 !important; }
 
 html.pf-dark [style*="border: 1px solid rgb(226, 232, 240)"],
 html.pf-dark [style*="border: 1px dashed rgb(226, 232, 240)"],
