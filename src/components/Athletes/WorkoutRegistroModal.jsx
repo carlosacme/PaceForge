@@ -203,7 +203,7 @@ export default function WorkoutRegistroModal({
             </div>
           ) : (w.done ? (
             <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid #e2e8f0", color: "#94a3b8" }}>
-              ⌚ Sin datos del reloj (el atleta no conectó intervals.icu o el reloj no había sincronizado al marcar hecho)
+              ⌚ Aún no llegan los datos del reloj. Si el atleta marcó «hecho» antes de que su reloj sincronizara, se completan solos cuando la actividad llegue a intervals.icu (o al tocar «Sincronizar reloj» en su app).
             </div>
           ) : null)}
         </div>
