@@ -112,9 +112,9 @@ export function AthleteHomeProgress({ cardStyle, workouts }) {
           { label: "Tiempo", value: formatExecutedDuration(progressStats.durationMin), unit: "" },
           { label: "Sesiones", value: formatSessionCount(progressStats.sessions, progressStats.runningPlanned), unit: "" },
         ].map((m) => (
-          <div key={m.label} style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 12px", minWidth: 0 }}>
+          <div key={m.label} style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 10px", minWidth: 0 }}>
             <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>{m.label}</div>
-            <div className="pf-num" style={{ fontSize: "1.2em", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <div className="pf-num" style={{ fontSize: "clamp(.9em, 3.9vw, 1.2em)", fontWeight: 800, color: "#0f172a", lineHeight: 1.2 }}>
               {m.value}{m.unit ? <span style={{ fontSize: ".7em", fontWeight: 700, color: "#475569" }}> {m.unit}</span> : null}
             </div>
           </div>

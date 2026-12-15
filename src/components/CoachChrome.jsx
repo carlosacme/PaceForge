@@ -1,4 +1,6 @@
 import React, { Suspense, useState, useEffect } from "react";
+import IconLabel from "./shared/IconLabel";
+import BrandMark from "./shared/BrandMark";
 import WelcomeTour from "./shared/WelcomeTour";
 import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
@@ -150,13 +152,7 @@ export default function CoachChrome({
 
         <aside className="pf-sidebar-desktop" style={S.sidebar}>
           <div style={S.logo}>
-            <img src="/pwa-192.png" alt="RunningApexFlow" style={{ width: 36, height: 36, borderRadius: 8, objectFit: "cover", flexShrink: 0 }} />
-            <div>
-              <div style={S.logoTitle}>
-                RUNNING<span style={{ color: "#ff8a3d" }}>APEX</span>FLOW
-              </div>
-              <div style={S.logoSub}>Plataforma de Coach</div>
-            </div>
+            <BrandMark subtitle="Plataforma de coach" />
           </div>
           <nav style={{ flex: 1, paddingTop: 8 }}>
             {coachNavItems.map((item) => {
@@ -311,10 +307,10 @@ export default function CoachChrome({
               )}
               {(view === "athletes" || view === "evaluation" || view === "challenges") && (
                 <>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 16px 10px" }}>
-                    <button type="button" onClick={() => selectAthletesTab("lista")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "athletes" ? "rgba(59,130,246,.12)" : "#fff", color: view === "athletes" ? "#1d4ed8" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>👥 Lista atletas</button>
-                    <button type="button" onClick={() => selectAthletesTab("evaluacion")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "evaluation" ? "rgba(14,165,233,.12)" : "#fff", color: view === "evaluation" ? "#0369a1" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>📊 Evaluación</button>
-                    <button type="button" onClick={() => selectAthletesTab("retos")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "challenges" ? "rgba(168,85,247,.12)" : "#fff", color: view === "challenges" ? "#7e22ce" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>🏆 Retos</button>
+                  <div className="pf-seg" role="group" aria-label="Secciones" style={{ margin: "0 16px 12px", maxWidth: "calc(100% - 32px)", overflowX: "auto" }}>
+                    <button type="button" aria-pressed={view === "athletes"} onClick={() => selectAthletesTab("lista")}><IconLabel icon="users" size={15}>Lista de atletas</IconLabel></button>
+                    <button type="button" aria-pressed={view === "evaluation"} onClick={() => selectAthletesTab("evaluacion")}><IconLabel icon="chart" size={15}>Evaluación</IconLabel></button>
+                    <button type="button" aria-pressed={view === "challenges"} onClick={() => selectAthletesTab("retos")}><IconLabel icon="trophy" size={15}>Retos</IconLabel></button>
                   </div>
                   {view === "athletes" && (
                     <Suspense fallback={<SkeletonList label="Cargando atletas…" style={{ padding: 16 }} />}>
@@ -381,10 +377,10 @@ export default function CoachChrome({
               )}
               {(view === "plan12" || view === "builder" || view === "carrera_gpx" || view === "training") && (
                 <>
-                  <div style={{ display: "flex", gap: 8, flexWrap: "wrap", margin: "0 16px 10px" }}>
-                    <button type="button" onClick={() => selectTrainingTab("plan_2_semanas")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: (view === "plan12" || view === "training") ? "rgba(139,92,246,.12)" : "#fff", color: (view === "plan12" || view === "training") ? "#6d28d9" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>◇ Plan 2 Semanas</button>
-                    <button type="button" onClick={() => selectTrainingTab("crear_workout")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "builder" ? "rgba(234,88,12,.12)" : "#fff", color: view === "builder" ? "#c2410c" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>◎ Crear Workout con IA</button>
-                    <button type="button" onClick={() => selectTrainingTab("carrera_gpx")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "carrera_gpx" ? "rgba(220,38,38,.12)" : "#fff", color: view === "carrera_gpx" ? "#b91c1c" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>⛰ Carrera GPX</button>
+                  <div className="pf-seg" role="group" aria-label="Secciones" style={{ margin: "0 16px 12px", maxWidth: "calc(100% - 32px)", overflowX: "auto" }}>
+                    <button type="button" aria-pressed={view === "plan12" || view === "training"} onClick={() => selectTrainingTab("plan_2_semanas")}><IconLabel icon="calendar" size={15}>Plan 2 semanas</IconLabel></button>
+                    <button type="button" aria-pressed={view === "builder"} onClick={() => selectTrainingTab("crear_workout")}><IconLabel icon="sparkle" size={15}>Crear workout con IA</IconLabel></button>
+                    <button type="button" aria-pressed={view === "carrera_gpx"} onClick={() => selectTrainingTab("carrera_gpx")}><IconLabel icon="target" size={15}>Carrera GPX</IconLabel></button>
                   </div>
                   {(view === "plan12" || view === "training") && (
                     <Suspense fallback={<SkeletonList label="Cargando plan…" style={{ padding: 16 }} />}>

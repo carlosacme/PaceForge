@@ -10,6 +10,7 @@ import AchievementsGrid from "./AthleteHome/AchievementsGrid";
 import AthleteFormaFatigaPanel from "./AthleteHome/AthleteFormaFatigaPanel";
 import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./AthleteHome/AthleteProgressPanel";
 import WelcomeTour from "./shared/WelcomeTour";
+import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
@@ -743,17 +744,15 @@ export default function AthleteHome({ profile }) {
   }
 
   return (
-    <div className="pf-athlete-screen" style={{ ...S.page, paddingBottom: 96, overflowX: "hidden", overflowY: "visible", position: "relative" }}>
+    <div className="pf-athlete-screen" style={{ ...S.page, maxWidth: 760, margin: "0 auto", paddingBottom: 96, overflowX: "hidden", overflowY: "visible", position: "relative" }}>
       <WelcomeTour role="athlete" userId={profile?.user_id} createdAt={profile?.created_at} name={profile?.name} />
       {message ? (
         <div style={{ ...S.card, border: `1px solid ${message.startsWith("✅") ? "rgba(34,197,94,.45)" : "rgba(239,68,68,.35)"}`, background: message.startsWith("✅") ? "rgba(34,197,94,.1)" : "rgba(239,68,68,.08)", color: message.startsWith("✅") ? "#166534" : "#fecaca", marginBottom: 14 }}>
           {message}
         </div>
       ) : null}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-        <h1 style={{ ...S.pageTitle, marginBottom: 0 }}>Hola, {athleteName}</h1>
-        <img src="/pwa-192.png" alt="RAF" style={{ width: 38, height: 38, borderRadius: 10, objectFit: "cover", flexShrink: 0 }} />
-      </div>
+      <BrandMark size="sm" style={{ marginBottom: 14 }} />
+      <h1 style={{ ...S.pageTitle, marginBottom: 14, overflowWrap: "anywhere" }}>Hola, {athleteName}</h1>
       <InstallAppButton />
 {/* Con el boton flotante fuera, esta tarjeta es el unico acceso al chat, asi
     que se muestra en cuanto hay coach aunque su nombre aun no haya cargado. */}

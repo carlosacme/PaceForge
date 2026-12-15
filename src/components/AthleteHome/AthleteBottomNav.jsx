@@ -23,7 +23,8 @@ export default function AthleteBottomNav({ active, onChange, iosApp = false }) {
         display: "flex", justifyContent: "space-around", alignItems: "stretch",
         background: "#fff", borderTop: "1px solid #e5e7eb",
         boxShadow: "0 -4px 20px rgba(15,23,42,.06)",
-        padding: "6px 4px calc(8px + env(safe-area-inset-bottom, 0px))",
+        // En pantallas anchas los íconos se agrupan al centro (como el contenido, 760 px).
+        padding: "6px max(4px, calc((100vw - 640px) / 2)) calc(8px + env(safe-area-inset-bottom, 0px))",
       }}
     >
       {TABS.filter((t) => !(t.hideOnIos && iosApp)).map((t) => {
