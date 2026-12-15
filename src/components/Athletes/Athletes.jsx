@@ -4,6 +4,7 @@ import { isIosApp } from "../../lib/platform";
 import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
 import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
+import PlanGeneratorModal from "./PlanGeneratorModal";
 import StatusBadge from "./StatusBadge";
 import FormaFatigaPanel from "./FormaFatigaPanel";
 import { AthleteListAvatar, DeviceConnectionBadges, UnreadMessagesBadge, WeeklyLoadLine } from "./listBadges";
@@ -43,6 +44,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [fcReposoInput, setFcReposoInput] = useState("");
   const [fcSaving, setFcSaving] = useState(false);
   const [coachId, setCoachId] = useState(null);
+  const [planGenOpen, setPlanGenOpen] = useState(false);
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -514,7 +516,35 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             >
               📄 Exportar PDF
             </button>
+            <button
+              type="button"
+              onClick={() => setPlanGenOpen(true)}
+              style={{
+                background: "#fff7ed",
+                border: "1px solid #fed7aa",
+                borderRadius: 8,
+                padding: "8px 14px",
+                color: "#9a3412",
+                fontWeight: 800,
+                cursor: "pointer",
+                fontFamily: "inherit",
+                fontSize: ".8em",
+                whiteSpace: "nowrap",
+              }}
+            >
+              🎯 Generar plan
+            </button>
             <PushToWatchButton athleteId={athlete?.id} athleteName={athlete?.name} />
+            {planGenOpen ? (
+              <PlanGeneratorModal
+                athlete={athlete}
+                coachId={coachId}
+                currentVdot={athleteVdot}
+                notify={notify}
+                onClose={() => setPlanGenOpen(false)}
+                onAssigned={() => refreshWorkouts(athlete.id, { silent: true })}
+              />
+            ) : null}
             <StatusBadge status={athlete.status} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 24 }}>
