@@ -1145,7 +1145,7 @@ export const styles = {
     fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
   },
   sidebar: {
-    width: 228,
+    width: 240,
     background: "#ffffff",
     borderRight: "1px solid #e5e7eb",
     display: "flex",
@@ -1153,7 +1153,7 @@ export const styles = {
     padding: "0 0 20px",
     flexShrink: 0,
   },
-  logo: { display: "flex", gap: 10, alignItems: "center", padding: "20px 16px 22px", borderBottom: "1px solid #e2e8f0" },
+  logo: { display: "flex", gap: 10, alignItems: "center", padding: "20px 14px 20px 16px", borderBottom: "1px solid #e2e8f0" },
   logoTitle: { fontSize: "1em", fontWeight: 800, letterSpacing: ".06em", color: "#0f172a" },
   logoSub: { fontSize: ".65em", color: "#64748b", letterSpacing: ".1em", textTransform: "uppercase", fontWeight: 600 },
   navBtn: {

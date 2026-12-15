@@ -233,6 +233,11 @@ body {
   .pf-pop { animation: none; }
 }
 
+/* Botón de ícono destructivo discreto: gris, rojo al pasar o enfocar. */
+.pf-icon-danger { background: transparent; border: 1px solid transparent; color: #94a3b8; }
+.pf-icon-danger:hover, .pf-icon-danger:focus-visible { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+html.pf-dark .pf-icon-danger:hover { background: #3a1a1f; border-color: #6b2a33; color: #f87171; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {

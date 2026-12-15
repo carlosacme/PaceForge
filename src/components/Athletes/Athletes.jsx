@@ -423,12 +423,13 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
         <button
           type="button"
           onClick={onOpenInviteModal}
-          style={{ background: "linear-gradient(135deg,#0d9488,#14b8a6)", border: "none", borderRadius: 8, padding: "8px 12px", color: "#fff", fontSize: ".8em", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}
+          className="pf-btn-primary"
+          style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
         >
-          📧 Invitar Atleta
+          <Icon name="plus" size={16} /> Invitar atleta
         </button>
       </div>
-      <div className="pf-stack-mobile" style={{ display: "grid", gridTemplateColumns: "220px 1fr", gap: 20 }}>
+      <div className="pf-stack-mobile" style={{ display: "grid", gridTemplateColumns: "minmax(250px, 290px) minmax(0, 1fr)", gap: 20, alignItems: "start" }}>
         <div>
           <div style={{ marginBottom: 10 }}>
             <div style={{ fontSize: ".72em", color: "#475569", marginBottom: 6 }}>Buscar</div>
@@ -473,7 +474,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
                 <AthleteListAvatar url={a.avatar_url} fallback={a.avatar} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: 0 }}>
-                    <div style={{ flex: 1, minWidth: 0, fontSize: ".85em", fontWeight: 700, color: "#0f172a", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.name}</div>
+                    <div style={{ flex: 1, minWidth: 0, fontSize: ".86em", fontWeight: 800, color: "#0f172a", lineHeight: 1.25, overflowWrap: "anywhere" }}>{a.name}</div>
                     <UnreadMessagesBadge count={unreadByAthlete[String(a.id)]} />
                   </div>
                   <div style={{ fontSize: ".7em", color: "#64748b" }}>
@@ -488,26 +489,29 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
                     e.stopPropagation();
                     onDeleteAthlete?.(a);
                   }}
+                  aria-label={`Eliminar a ${a.name}`}
+                  title="Eliminar atleta"
+                  className="pf-icon-danger"
                   style={{
                     flexShrink: 0,
-                    background: "#fef2f2",
-                    border: "1px solid #fecaca",
+                    alignSelf: "flex-start",
+                    width: 32,
+                    height: 32,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                     borderRadius: 8,
-                    padding: "6px 10px",
-                    color: "#b91c1c",
-                    fontSize: ".72em",
-                    fontWeight: 700,
+                    padding: 0,
                     cursor: "pointer",
-                    fontFamily: "inherit",
                   }}
                 >
-                  🗑 Eliminar
+                  <Icon name="trash" size={16} />
                 </button>
               </div>
             ))
           )}
         </div>
-        <div style={{ ...S.card, display: "flex", flexDirection: "column", gap: 0 }}>
+        <div style={{ ...S.card, display: "flex", flexDirection: "column", gap: 0, minWidth: 0 }}>
           <div style={{ order: 1 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", marginBottom: 20 }}>
             <div style={{ ...S.avatar, width: 52, height: 52, fontSize: "1.8em" }}>{athlete.avatar}</div>
@@ -580,7 +584,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             <StatusBadge status={athlete.status} />
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 24 }}>
-            {[{ label: "Ritmo", value: athlete.pace, icon: "⚡" }, { label: "Km/Semana", value: `${athlete.weekly_km}km`, icon: "📍" }, { label: "Adherencia", value: `${Math.round(athlete.workouts_done/athlete.workouts_total*100)}%`, icon: "✅" }].map((m,i) => (
+            {[{ label: "Ritmo", value: athlete.pace || "—", icon: "⚡" }, { label: "Km/Semana", value: `${athlete.weekly_km}km`, icon: "📍" }, { label: "Adherencia", value: Number(athlete.workouts_total) > 0 ? `${Math.round((Number(athlete.workouts_done) || 0) / Number(athlete.workouts_total) * 100)}%` : "—", icon: "✅" }].map((m,i) => (
               <div key={i} style={{ background: "#f6f7f9", borderRadius: 12, padding: "12px 14px" }}>
                 <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>{m.label}</div>
                 <div style={{ fontSize: "1.25em", fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{m.value}</div>
