@@ -154,3 +154,20 @@ test("bloque no emparejado con posteriores sí emparejados: No realizado", () =>
     "Sin datos del reloj",
   );
 });
+
+test("seriesCompliance: cuenta en ritmo / rápidas / lentas y la variación", async () => {
+  const { seriesCompliance } = await import("./registroComparisonView.js");
+  const rep = (actual) => ({ kind: "work", has_objective: true, planned_pace_s: 255, actual_pace_s: actual });
+  const r = seriesCompliance([
+    { kind: "warmup", planned_pace_s: 350, actual_pace_s: 345 },
+    rep(252), rep(256), rep(258), rep(249), rep(263),
+    { kind: "recovery", planned_pace_s: 400, actual_pace_s: 430 },
+  ]);
+  assert.equal(r.total, 5);
+  assert.equal(r.inRange, 3);
+  assert.equal(r.faster, 1); // 249: 6 s más rápida
+  assert.equal(r.slower, 1); // 263: 8 s más lenta
+  assert.equal(r.spread, 14);
+  assert.equal(r.verdict, "Algo irregular");
+  assert.equal(seriesCompliance([rep(255)]), null);
+});

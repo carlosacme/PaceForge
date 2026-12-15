@@ -21,6 +21,7 @@ import AthleteCalendarSection from "./AthleteCalendarSection";
 import { useWorkoutAnalysis } from "./useWorkoutAnalysis";
 import WorkoutAnalysisOverlays from "./WorkoutAnalysisOverlays";
 import { setResumeUiBusy } from "../../lib/resumeGuard";
+import { sendChatPushNotification } from "../../lib/fcmClient";
 import {
   computeHrZones,
   RESTING_HR_MIN,
@@ -349,6 +350,30 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     } finally {
       setFcSaving(false);
     }
+  };
+
+  /**
+   * Comentario del coach sobre un entreno ejecutado: se guarda en
+   * workouts.coach_feedback y se avisa al atleta. Devuelve { ok, error }.
+   */
+  const saveCoachFeedback = async (w, text) => {
+    if (!w?.id) return { ok: false, error: "Sin entreno" };
+    const patch = { coach_feedback: text || null, coach_feedback_at: new Date().toISOString() };
+    const { data, error } = await supabase.from("workouts").update(patch).eq("id", w.id).select("id");
+    if (error) return { ok: false, error: /coach_feedback/.test(error.message || "") ? "Falta aplicar la migración de comentarios" : error.message };
+    if (!(data || []).length) return { ok: false, error: "Sin permiso sobre este entreno" };
+    setWorkouts((rows) => rows.map((x) => (String(x.id) === String(w.id) ? { ...x, ...patch } : x)));
+    setRegistroModal((cur) => (cur && String(cur.id) === String(w.id) ? { ...cur, ...patch } : cur));
+    if (text && athlete?.user_id) {
+      await sendChatPushNotification({
+        toUserId: athlete.user_id,
+        title: "💬 Tu coach comentó tu entreno",
+        body: `${w.title || "Entreno"}: ${text.slice(0, 120)}`,
+        data: { type: "athlete_calendar" },
+        logLabel: "coach feedback",
+      });
+    }
+    return { ok: true };
   };
 
   const calendarSectionProps = {
@@ -713,6 +738,8 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
         registroBlocks={registroBlocks}
         registroComparison={registroComparison}
         onClose={() => setRegistroModal(null)}
+        canComment
+        onSaveFeedback={saveCoachFeedback}
       />
       {iosApp ? null : (
       <AthletePaymentModal

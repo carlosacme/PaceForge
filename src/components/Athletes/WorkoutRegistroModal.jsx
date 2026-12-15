@@ -23,8 +23,19 @@ export default function WorkoutRegistroModal({
   registroBlocks,
   registroComparison,
   onClose,
+  canComment = false,
+  onSaveFeedback = null,
 }) {
   const [stepFilter, setStepFilter] = useState("all");
+  // Borrador ligado al entreno abierto: al cambiar de entreno (o de comentario
+  // guardado) se vuelve a partir de lo guardado, sin efectos que resetean estado.
+  const feedbackKey = `${workout?.id ?? ""}|${workout?.coach_feedback ?? ""}`;
+  const [draftState, setDraftState] = useState({ key: null, text: "", msg: "" });
+  const draftFresh = draftState.key === feedbackKey;
+  const feedbackDraft = draftFresh ? draftState.text : String(workout?.coach_feedback || "");
+  const feedbackMsg = draftFresh ? draftState.msg : "";
+  const setFeedbackDraft = (text) => setDraftState({ key: feedbackKey, text, msg: "" });
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
   useEffect(() => {
     setStepFilter("all");
   }, [workout?.id]);
@@ -72,6 +83,46 @@ export default function WorkoutRegistroModal({
           </div>
           <button type="button" onClick={onClose} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", background: "#fff", color: "#475569", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".85em" }}>✕</button>
         </div>
+        {canComment && onSaveFeedback ? (
+          <div style={{ marginBottom: 14, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa" }}>
+            <label htmlFor="coach-feedback" style={{ display: "block", fontWeight: 800, fontSize: ".82em", color: "#9a3412", marginBottom: 6 }}>
+              💬 Tu comentario para el atleta
+            </label>
+            <textarea
+              id="coach-feedback"
+              value={feedbackDraft}
+              onChange={(e) => setFeedbackDraft(e.target.value)}
+              rows={3}
+              maxLength={1000}
+              placeholder="Ej.: Muy parejas las series. En la próxima, recuperación más suave."
+              style={{ width: "100%", boxSizing: "border-box", borderRadius: 10, border: "1px solid #e2e8f0", padding: 10, fontFamily: "inherit", fontSize: ".86em", resize: "vertical" }}
+            />
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 10, marginTop: 6 }}>
+              {feedbackMsg ? <span role="status" style={{ fontSize: ".78em", fontWeight: 700, color: feedbackMsg.startsWith("✓") ? "#047857" : "#b91c1c" }}>{feedbackMsg}</span> : null}
+              <button
+                type="button"
+                disabled={feedbackSaving || feedbackDraft.trim() === String(w.coach_feedback || "").trim()}
+                onClick={async () => {
+                  setFeedbackSaving(true);
+                  const r = await onSaveFeedback(w, feedbackDraft.trim());
+                  setFeedbackSaving(false);
+                  // Tras guardar cambia coach_feedback (y la clave): el aviso se
+                  // fija con la clave nueva para que se vea.
+                  const nextKey = `${w.id}|${r?.ok ? (feedbackDraft.trim() || "") : (w.coach_feedback ?? "")}`;
+                  setDraftState({ key: r?.ok ? nextKey : feedbackKey, text: feedbackDraft.trim(), msg: r?.ok ? "✓ Guardado y enviado al atleta" : (r?.error || "No se pudo guardar") });
+                }}
+                style={{ minHeight: 40, padding: "0 14px", borderRadius: 10, border: "none", background: "#ea580c", color: "#fff", fontFamily: "inherit", fontWeight: 800, fontSize: ".8em", cursor: "pointer" }}
+              >
+                {feedbackSaving ? "Guardando…" : "Guardar comentario"}
+              </button>
+            </div>
+          </div>
+        ) : w.coach_feedback ? (
+          <div style={{ marginBottom: 14, padding: 12, borderRadius: 12, background: "#fff7ed", border: "1px solid #fed7aa" }}>
+            <div style={{ fontWeight: 800, fontSize: ".82em", color: "#9a3412", marginBottom: 4 }}>💬 Comentario de tu coach</div>
+            <div style={{ fontSize: ".9em", color: "#1e293b", lineHeight: 1.5, whiteSpace: "pre-line" }}>{w.coach_feedback}</div>
+          </div>
+        ) : null}
         <div style={{ fontSize: ".92em", color: "#334155", lineHeight: 1.6, borderTop: "1px solid #f1f5f9", paddingTop: 14 }}>
           {!hasWatchData && hasManualNumbers && (
             <>
