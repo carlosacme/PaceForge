@@ -17,6 +17,8 @@ import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
 import WatchHealthBanner from "./shared/WatchHealthBanner";
 import { watchConnectionHealth } from "../lib/watchHealth";
+import { claimRecentPersonalBest, personalBestText } from "../lib/personalBests";
+import { celebrate } from "../lib/celebrate";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
 import AthleteChatSheet from "./AthleteHome/AthleteChatSheet";
@@ -717,6 +719,15 @@ export default function AthleteHome({ profile }) {
   });
 
   const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
+
+  // Mejor marca reciente (datos del reloj): se celebra una vez por dispositivo.
+  useEffect(() => {
+    if (loading || !workouts.length) return;
+    const hit = claimRecentPersonalBest(workouts, formatLocalYMD(new Date()));
+    if (!hit) return;
+    const t = personalBestText(hit.pbs[0]);
+    celebrate({ kicker: "¡Nueva mejor marca!", title: t.value, text: `${t.label} (${t.before}).`, badge: "🏆" });
+  }, [loading, workouts]);
 
   // Último VDOT evaluado (misma regla que AthleteOwnCalendar).
   const athleteHomeVdot = useMemo(() => {
