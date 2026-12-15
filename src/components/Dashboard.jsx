@@ -83,6 +83,7 @@ function Dashboard({
   );
 
   const [weekWorkouts, setWeekWorkouts] = useState([]);
+  const [historyWorkouts, setHistoryWorkouts] = useState(null);
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -158,6 +159,17 @@ function Dashboard({
           .lte("scheduled_date", in7);
         if (isAuthLockContentionError(upErr)) throw upErr;
         setUpcomingWorkouts(upErr ? null : (upData || []));
+
+        // Últimas 5 semanas: reloj sin sincronizar y carga (ACWR) en la bandeja.
+        const from35 = formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 35));
+        const { data: hData, error: hErr } = await supabase
+          .from("workouts")
+          .select("id, athlete_id, scheduled_date, title, type, done, total_km, actual_synced_at, intervals_activity_id, actual_distance_km, manual_distance_km")
+          .in("coach_id", allCoachIds)
+          .gte("scheduled_date", from35)
+          .lte("scheduled_date", todayYmd);
+        if (isAuthLockContentionError(hErr)) throw hErr;
+        setHistoryWorkouts(hErr ? null : (hData || []));
       });
     } catch (err) {
       console.error("Dashboard load:", err);
@@ -222,12 +234,13 @@ function Dashboard({
   const coachAlerts = useMemo(() => buildCoachAlerts({
     athletes,
     weekWorkouts,
+    history: historyWorkouts,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),

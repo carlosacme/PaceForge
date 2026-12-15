@@ -45,7 +45,7 @@ export default function CoachAttentionInbox({ alerts = [], loading = false, onOp
         <div style={{ fontSize: ".82em", color: "#64748b", padding: "8px 0" }}>Revisando la semana…</div>
       ) : alerts.length === 0 ? (
         <div style={{ fontSize: ".82em", color: "#475569", padding: "6px 0", lineHeight: 1.45 }}>
-          Sin chats pendientes, avisos ni entrenos sin registrar. Todos tienen plan para los próximos 7 días.
+          Sin chats pendientes, avisos, entrenos sin registrar ni alertas de reloj o carga. Todos tienen plan para los próximos 7 días.
         </div>
       ) : (
         <div>
@@ -57,7 +57,7 @@ export default function CoachAttentionInbox({ alerts = [], loading = false, onOp
                   {a.athlete?.name || "Atleta"} · {a.title}
                 </div>
                 {a.detail ? (
-                  <div style={{ fontSize: ".76em", color: "#475569", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.detail}</div>
+                  <div style={{ fontSize: ".76em", color: "#475569", lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{a.detail}</div>
                 ) : null}
               </div>
               {pushState[a.key]?.msg ? (
