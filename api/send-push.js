@@ -28,6 +28,7 @@ import {
   sentKindUserIds,
 } from "../lib/pushCronQuery.js";
 import { runWatchSyncBackfill } from "../lib/watchSyncBackfill.js";
+import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
 
 const STREAK_KIND = "streak_risk";
 const WEEKLY_KIND = "weekly_summary";
@@ -535,6 +536,69 @@ async function handleWatchSyncBackfill(req, res) {
   }
 }
 
+/**
+ * 20:00 Colombia: "🌙 Mañana: …" para las sesiones que piden preparación
+ * (series, tempo, largo, carrera). Un aviso por atleta (la primera sesión de
+ * mañana que aplique); dedup por push_deliveries del día. ?dry=1 no envía.
+ */
+async function handleTomorrowPreview(req, res) {
+  const dry = isDryRun(req);
+  const today = cronDate(req);
+  const tomorrow = addDaysYmd(today, 1);
+  try {
+    const { supabase, error: cfgError } = adminClient();
+    if (!supabase) return res.status(500).json({ error: cfgError });
+
+    const rows = await fetchWorkoutsInRange(supabase, {
+      from: tomorrow,
+      to: tomorrow,
+      columns: "id,title,type,total_km,duration_min,athlete_id,scheduled_date,done,structure",
+    });
+    const firstByAthlete = new Map();
+    for (const w of rows) {
+      if (w.done || !PREVIEW_TYPES.has(String(w.type || "")) || firstByAthlete.has(w.athlete_id)) continue;
+      firstByAthlete.set(w.athlete_id, w);
+    }
+    const athleteIds = [...firstByAthlete.keys()];
+    if (!athleteIds.length) return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: 0, sent: 0 });
+
+    const { users = {} } = await loadAthleteUserMap(supabase, athleteIds);
+    const userIds = Object.values(users).filter(Boolean);
+    const { targetsFor } = await loadPushTargetsByUser(supabase, userIds);
+    let already = new Set();
+    try {
+      already = await sentKindUserIds(supabase, { kind: TOMORROW_KIND, userIds, sinceIso: colombiaMidnightIso(today) });
+    } catch (e) {
+      console.warn("[tomorrow] dedup:", e?.message || e);
+    }
+
+    let sent = 0;
+    const preview = [];
+    for (const [athleteId, w] of firstByAthlete) {
+      const userId = userForAthlete(users, athleteId);
+      if (!userId || already.has(userId)) continue;
+      const copy = tomorrowPreviewCopy(w);
+      if (!copy) continue;
+      const targets = targetsFor(userId);
+      if (!targets.length) { if (dry) preview.push({ athleteId, skipped: "no_token", ...copy }); continue; }
+      const outcome = await deliverOrDry({
+        dry, targets, toUserId: userId, kind: TOMORROW_KIND,
+        title: copy.title, body: copy.body,
+        pushData: { type: REMIND_KIND, workout_id: w.id },
+      });
+      if (outcome.delivered > 0) {
+        sent += 1;
+        if (dry) preview.push({ athleteId, workoutId: w.id, ...copy });
+      }
+    }
+    console.log(`[tomorrow] ${tomorrow}: candidatos=${athleteIds.length} enviados=${sent}${dry ? " (dry)" : ""}`);
+    return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: athleteIds.length, sent, preview: dry ? preview : undefined });
+  } catch (e) {
+    console.error("[tomorrow] uncaught:", e?.message || e);
+    return res.status(500).json({ error: "Error interno del cron de mañana" });
+  }
+}
+
 export default async function handler(req, res) {
   if (req.method === "GET" && req.query.action === "remind") {
     if (!requireCron(req, res)) return;
@@ -544,6 +608,11 @@ export default async function handler(req, res) {
   if (req.method === "GET" && req.query.action === "weekly-summary") {
     if (!requireCron(req, res)) return;
     return handleWeeklySummary(req, res);
+  }
+
+  if (req.method === "GET" && req.query.action === "tomorrow-preview") {
+    if (!requireCron(req, res)) return;
+    return handleTomorrowPreview(req, res);
   }
 
   if (req.method === "GET" && req.query.action === "watch-sync") {
