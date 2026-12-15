@@ -15,6 +15,8 @@ import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
+import WatchHealthBanner from "./shared/WatchHealthBanner";
+import { watchConnectionHealth } from "../lib/watchHealth";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
 import AthleteChatSheet from "./AthleteHome/AthleteChatSheet";
@@ -852,6 +854,9 @@ export default function AthleteHome({ profile }) {
             Si acabas de registrarte, recarga la app en unos segundos. Si sigue igual, escríbenos y lo resolvemos.
           </div>
         </div>
+      ) : null}
+      {watchConnected === true && !loading ? (
+        <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="athlete" />
       ) : null}
       <AthleteNextWorkoutCard
         hideEmpty={athleteNeedsCoachLink || athleteNotRegistered}
