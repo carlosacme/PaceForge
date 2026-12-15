@@ -936,6 +936,8 @@ async function actionActivityIntervals(res, athleteId, activityId) {
   const laps = raw.map((it) => ({
     moving_time: it.moving_time,
     distance: it.distance,
+    // WORK / RECOVERY de intervals.icu: ayuda a ubicar series y descansos.
+    type: it.type || "",
     average_speed: it.average_speed,
     average_heartrate: it.average_heartrate,
   }));
