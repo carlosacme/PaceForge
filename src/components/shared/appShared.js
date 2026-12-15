@@ -35,6 +35,7 @@ import {
   formatAchievementDate,
   pickAchievedOnForCodes,
   proposeNewAthleteAwards,
+  colombiaHourOf,
   recordAwardPostResult,
   totalKmFromWorkouts,
 } from "../../../lib/athleteAchievements.js";
@@ -1953,7 +1954,7 @@ export const ATHLETE_ACHIEVEMENT_DISPLAY_LIST = [
   { id: "speedster", icon: "⚡", name: "Velocista", requirement: "Completa un workout de intervalos", metric: "intervalCount", target: 1, codes: ["SPEED_DEMON"] },
   { id: "fifty_km", icon: "🎯", name: "Medio Centenar", requirement: "Acumula 50km completados en total", metric: "totalKm", target: 50, codes: ["KM_50"] },
   { id: "centurion", icon: "🏅", name: "Centurión", requirement: "Acumula 100km completados en total", metric: "totalKm", target: 100, codes: ["KM_100"] },
-  { id: "early_bird", icon: "🌅", name: "Madrugador", requirement: "Completa 5 workouts marcados antes de las 8am", metric: "earlyMorningDoneCount", target: 5, codes: ["EARLY_BIRD"] },
+  { id: "early_bird", icon: "🌅", name: "Madrugador", requirement: "Completa 5 workouts antes de las 8:00 (hora Colombia)", metric: "earlyMorningDoneCount", target: 5, codes: ["EARLY_BIRD"] },
   { id: "consistent_4w", icon: "🗓️", name: "Constante", requirement: "Completa workouts durante 4 semanas seguidas", metric: "consecutiveDoneWeeks", target: 4, codes: ["CONSISTENT"] },
   { id: "super_athlete", icon: "🚀", name: "Súper Atleta", requirement: "Completa 50 workouts en total", metric: "doneCount", target: 50, codes: ["WORKOUT_50"] },
   { id: "no_excuses", icon: "💯", name: "Sin Excusas", requirement: "Completa 10 workouts seguidos sin fallar ninguno", metric: "longestDoneNoFailStreak", target: 10, codes: ["NO_EXCUSES_10"] },
@@ -1995,7 +1996,8 @@ export const computeAthleteAchievementVisualProgress = (allWorkouts, evaluations
   const longestConsecutiveDays = getLongestConsecutiveDays(done.map((w) => normalizeScheduledDateYmd(w.scheduled_date || w.completed_at)).filter(Boolean));
   const intervalCount = done.filter((w) => String(w.type || "").toLowerCase() === "interval").length;
   const hrLoggedCount = done.filter((w) => [w.manual_avg_hr, w.manual_max_hr, w.avg_hr, w.average_heartrate].some((v) => Number(v) > 0)).length;
-  const earlyMorningDoneCount = done.filter((w) => { const d = getWorkoutReferenceDate(w); return d && d.getHours() < 8; }).length;
+  // Misma regla que el servidor: hora Colombia de completed_at (no la del teléfono).
+  const earlyMorningDoneCount = done.filter((w) => { const h = colombiaHourOf(w?.completed_at); return h != null && h < 8; }).length;
   const sortedScheduled = [...all].filter((w) => normalizeScheduledDateYmd(w.scheduled_date || w.completed_at) && normalizeScheduledDateYmd(w.scheduled_date || w.completed_at) <= todayYmd).sort((a, b) => (getWorkoutReferenceDate(a)?.getTime() || 0) - (getWorkoutReferenceDate(b)?.getTime() || 0));
   let streak = 0;
   let longestDoneNoFailStreak = 0;
@@ -2056,13 +2058,27 @@ async function evaluateAndAwardAthleteAchievementsOnce(athleteId) {
   const evaluations = evalRes.data || [];
   const totalKm = totalKmFromWorkouts(workouts);
   const earnedCodes = earnedCodesFromRows(earnedList);
-  const proposals = proposeNewAthleteAwards({
+  const newAwards = [];
+  // 1) Evaluación en el servidor (misma regla, hora Colombia, sin depender del
+  //    teléfono). 2) Si el servidor no responde, la evaluación local de antes.
+  let serverDone = false;
+  try {
+    const evalRes = await authApiFetch("/api/achievements", {
+      method: "POST",
+      body: JSON.stringify({ action: "evaluate", athlete_id: athleteId }),
+    });
+    const evalJson = await readAwardPostBody(evalRes);
+    if (evalRes.ok && evalJson?.ok) {
+      serverDone = true;
+      for (const a of evalJson.awarded || []) newAwards.push({ code: a.code, achieved_on: a.achieved_on || null });
+    }
+  } catch { /* cae a la evaluación local */ }
+  const proposals = serverDone ? [] : proposeNewAthleteAwards({
     workouts,
     evaluations,
     earnedCodes,
     value: totalKm,
   });
-  const newAwards = [];
   for (const proposal of proposals) {
     if (earnedCodes.has(proposal.code) || (proposal.aliases || []).some((a) => earnedCodes.has(a))) continue;
     const body = {

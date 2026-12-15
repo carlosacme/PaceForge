@@ -133,3 +133,29 @@ export function blockStatusNote(block, ctx) {
   if (block.dur_mismatch) return "Duración distinta al plan";
   return null;
 }
+
+/**
+ * Cumplimiento de las series (bloques de trabajo con ritmo objetivo).
+ * Tolerancia ±5 s/km sobre el centro del objetivo (los rangos del plan son
+ * de ±3 s): "en ritmo", "más rápida" o "más lenta". La variación es la
+ * diferencia entre la serie más rápida y la más lenta.
+ * @returns {null | { total, inRange, faster, slower, fastest, slowest, spread, verdict }}
+ */
+export function seriesCompliance(blocks, tolerance = 5) {
+  const reps = (blocks || []).filter((b) => b && b.kind === "work" && b.has_objective !== false
+    && Number(b.planned_pace_s) > 0 && Number(b.actual_pace_s) > 0 && !b.no_data);
+  if (reps.length < 2) return null;
+  let inRange = 0, faster = 0, slower = 0;
+  for (const b of reps) {
+    const d = Number(b.actual_pace_s) - Number(b.planned_pace_s);
+    if (Math.abs(d) <= tolerance) inRange += 1;
+    else if (d < 0) faster += 1;
+    else slower += 1;
+  }
+  const paces = reps.map((b) => Number(b.actual_pace_s));
+  const fastest = Math.min(...paces);
+  const slowest = Math.max(...paces);
+  const spread = Math.round(slowest - fastest);
+  const verdict = spread <= 8 ? "Muy parejo" : spread <= 15 ? "Algo irregular" : "Irregular";
+  return { total: reps.length, inRange, faster, slower, fastest, slowest, spread, verdict };
+}

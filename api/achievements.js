@@ -1,5 +1,6 @@
 import { requireUser, canAccessAthlete, jsonError, adminHeaders } from "../lib/apiAuth.js";
 import { parseAchievementYmd } from "../lib/athleteAchievements.js";
+import { awardAchievementsForAthlete } from "../lib/awardAchievements.js";
 
 /**
  * Catalogo de logros + awards por atleta.
@@ -56,6 +57,23 @@ export default async function handler(req, res) {
       earned = await r2b.json();
     }
     return res.status(200).json({ all, earned });
+  }
+
+  // Evaluación en el servidor: el cliente solo pide "evalúa a este atleta" y
+  // recibe los logros que acaba de ganar (para el toast).
+  if (req.method === "POST" && req.body?.action === "evaluate") {
+    const athlete_id = req.body?.athlete_id;
+    if (!athlete_id) return jsonError(res, 400, "Falta athlete_id");
+    if (!(await canAccessAthlete(user.id, athlete_id))) {
+      return jsonError(res, 403, "Sin acceso a este atleta");
+    }
+    try {
+      const out = await awardAchievementsForAthlete(athlete_id);
+      return res.status(200).json(out);
+    } catch (e) {
+      console.error("[achievements] evaluate:", e?.message || e);
+      return jsonError(res, 500, "No se pudieron evaluar los logros");
+    }
   }
 
   if (req.method === "POST") {

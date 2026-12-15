@@ -69,6 +69,8 @@ const ATHLETE_HOME_WORKOUT_COLUMNS = [
   // veía siempre "Por enviar".
   "watch_pushed_at",
   "watch_pushed_sig",
+  // Comentario del coach en el registro (requiere migración coach_feedback).
+  "coach_feedback",
 ].join(",");
 
 import { refreshFcmTokenIfGranted } from "../firebase.js";

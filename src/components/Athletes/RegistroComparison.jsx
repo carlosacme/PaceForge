@@ -14,6 +14,7 @@ import {
   blockStatusNote,
   fmtDistM,
   fmtDurS,
+  seriesCompliance,
 } from "../../lib/registroComparisonView";
 import "./registroComparison.css";
 
@@ -135,9 +136,36 @@ export default function RegistroComparison({ comparison, blocks: blocksProp, cha
   }
 
   const chartData = chartBlocks || blocks;
+  const compliance = seriesCompliance(blocks);
+  const verdictColor = compliance?.verdict === "Muy parejo" ? "#047857" : compliance?.verdict === "Algo irregular" ? "#b45309" : "#b91c1c";
 
   return (
     <div className="pf-reg-compare">
+      {compliance ? (
+        <div
+          role="group"
+          aria-label="Cumplimiento de las series"
+          style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(110px, 1fr))", gap: 8, marginBottom: 12 }}
+        >
+          <div style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 12px" }}>
+            <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>Series en ritmo</div>
+            <div style={{ fontSize: "1.15em", fontWeight: 800, color: "#0f172a" }}>{compliance.inRange} de {compliance.total}</div>
+            <div style={{ fontSize: ".72em", color: "#475569" }}>
+              {[compliance.faster ? `${compliance.faster} más rápida${compliance.faster === 1 ? "" : "s"}` : "", compliance.slower ? `${compliance.slower} más lenta${compliance.slower === 1 ? "" : "s"}` : ""].filter(Boolean).join(" · ") || "todas dentro de ±5 s"}
+            </div>
+          </div>
+          <div style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 12px" }}>
+            <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>Más rápida / más lenta</div>
+            <div style={{ fontSize: "1.15em", fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{fmtPace(compliance.fastest)} / {fmtPace(compliance.slowest)}</div>
+            <div style={{ fontSize: ".72em", color: "#475569" }}>min/km</div>
+          </div>
+          <div style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 12px" }}>
+            <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>Regularidad</div>
+            <div style={{ fontSize: "1.15em", fontWeight: 800, color: verdictColor }}>{compliance.verdict}</div>
+            <div style={{ fontSize: ".72em", color: "#475569" }}>{compliance.spread} s/km entre series</div>
+          </div>
+        </div>
+      ) : null}
       {chartData.length ? (
         <React.Suspense fallback={<div style={{ height: 220, color: "var(--pf-reg-muted)", fontSize: ".85em" }}>Cargando gráfico…</div>}>
           <RegistroPaceChart blocks={chartData} />
