@@ -8,7 +8,11 @@ import {
   normalizeWorkoutRow,
   isAuthLockContentionError,
   withAuthLockRetry,
+  fetchUnreadMessageCounts,
+  formatLocalYMD,
 } from "./shared/appShared";
+import { buildCoachAlerts } from "../../lib/coachAlerts.js";
+import CoachAttentionInbox from "./CoachAttentionInbox";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
 import CoachRequestsInbox from "./CoachRequestsInbox";
 import { IOS_FEATURE_UNAVAILABLE, isIosApp } from "../lib/platform";
@@ -75,6 +79,9 @@ function Dashboard({
   );
 
   const [weekWorkouts, setWeekWorkouts] = useState([]);
+  // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
+  const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
+  const [unreadByAthlete, setUnreadByAthlete] = useState({});
   const [dashLoading, setDashLoading] = useState(true);
 
   const handleRequestAccepted = useCallback(async () => {
@@ -132,6 +139,20 @@ function Dashboard({
         } else {
           setWeekWorkouts((data || []).map(normalizeWorkoutRow));
         }
+
+        // Extras de la bandeja de atención. Best effort: si fallan, el resto
+        // del Panel sigue igual y "sin plan" simplemente no se evalúa.
+        const today = new Date();
+        const todayYmd = formatLocalYMD(today);
+        const in7 = formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7));
+        const { data: upData, error: upErr } = await supabase
+          .from("workouts")
+          .select("athlete_id")
+          .in("coach_id", allCoachIds)
+          .gte("scheduled_date", todayYmd)
+          .lte("scheduled_date", in7);
+        if (isAuthLockContentionError(upErr)) throw upErr;
+        setUpcomingWorkouts(upErr ? null : (upData || []));
       });
     } catch (err) {
       console.error("Dashboard load:", err);
@@ -145,11 +166,25 @@ function Dashboard({
     loadDashboardData(false);
   }, [loadDashboardData]);
 
+  // Chats sin leer por atleta (misma consulta que la lista de Atletas).
+  // Depende de la lista de ids: los atletas llegan del shell después del Panel.
+  const athleteIdsKey = useMemo(() => (athletes || []).map((a) => a.id).join(","), [athletes]);
+  const [unreadTick, setUnreadTick] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    const ids = athleteIdsKey ? athleteIdsKey.split(",").map(Number) : [];
+    fetchUnreadMessageCounts({ coachId: coachUserId, athleteIds: ids }).then(({ ok, byAthlete }) => {
+      if (!cancelled && ok) setUnreadByAthlete(byAthlete);
+    });
+    return () => { cancelled = true; };
+  }, [athleteIdsKey, coachUserId, unreadTick]);
+
   // athletes/workouts NO estan en supabase_realtime (solo messages). Una
   // suscripcion aqui era ruido: el canal "ok" no traia eventos. El dashboard
   // se actualiza al volver a la app (resume) y al montar/cambiar de semana.
   useAppResumeRefresh(() => {
     loadDashboardData(true);
+    setUnreadTick((n) => n + 1);
   }, Boolean(coachUserId));
 
   // Km de la semana a partir de los workouts que ya estan cargados (misma
@@ -171,6 +206,15 @@ function Dashboard({
       return { athlete: a, sessions, adherencePct: sessions.pct, raceName, daysLeft, km: sumWeekKm(forAthlete) };
     });
   }, [athletes, weekWorkouts]);
+
+  const coachAlerts = useMemo(() => buildCoachAlerts({
+    athletes,
+    weekWorkouts,
+    upcomingWorkouts: upcomingWorkouts || [],
+    upcomingLoaded: upcomingWorkouts != null,
+    unreadByAthlete,
+    todayYmd: formatLocalYMD(new Date()),
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),
@@ -204,6 +248,15 @@ function Dashboard({
           </button>
         </div>
       </div>
+
+      {athletes.length > 0 ? (
+        <CoachAttentionInbox
+          alerts={coachAlerts}
+          loading={dashLoading}
+          onOpenAthlete={(a) => a && onSelect(a)}
+          cardStyle={S.card}
+        />
+      ) : null}
 
       <div style={{ ...S.card, marginBottom: 16, border: pendingRequests.length ? "1px solid rgba(255,138,61,.4)" : "1px solid #e2e8f0" }}>
         <CoachRequestsInbox

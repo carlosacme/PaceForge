@@ -1,0 +1,97 @@
+import React, { useMemo, useState } from "react";
+import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
+import IntensityProfile from "../shared/IntensityProfile";
+import { addDaysYmd, pickNextWorkout } from "../../lib/calendarDates";
+import { getWorkoutDetailGroups } from "../../lib/intervals";
+import { stripTestTimeGoalsFromStructure } from "../../lib/enrichPace";
+import { computeWorkoutTotals, formatDurationShort, formatKmShort } from "../../lib/workoutTotals";
+import { formatLocalYMD, WORKOUT_TYPES } from "../shared/appShared";
+
+const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+
+function whenLabel(d, todayYmd) {
+  if (d === todayYmd) return "Hoy";
+  if (d === addDaysYmd(todayYmd, 1)) return "Mañana";
+  const [y, m, dd] = d.split("-").map(Number);
+  return WEEKDAYS[new Date(y, m - 1, dd).getDay()];
+}
+
+/**
+ * Tarjeta principal del home del atleta: qué toca hoy (o lo próximo).
+ * Totales y perfil salen de los pasos (computeWorkoutTotals), igual que
+ * el detalle, para que ambos digan lo mismo.
+ */
+export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone }) {
+  const [detailOpen, setDetailOpen] = useState(false);
+  const todayYmd = formatLocalYMD(new Date());
+  const next = useMemo(() => pickNextWorkout(workouts, todayYmd), [workouts, todayYmd]);
+
+  const totals = useMemo(() => {
+    if (!next) return null;
+    const structure = stripTestTimeGoalsFromStructure(next.w.title, next.w.structure ?? next.w.workout_structure);
+    const { groups } = getWorkoutDetailGroups({ ...next.w, structure }, vdot);
+    return computeWorkoutTotals(groups);
+  }, [next, vdot]);
+
+  if (!next) return null;
+  const { w, d } = next;
+  const isToday = d === todayYmd;
+  const typeLabel = WORKOUT_TYPES.find((t) => t.id === w.type)?.label || "";
+  const km = totals?.totalKm ? formatKmShort(totals.totalKm) : (Number(w.total_km) > 0 ? `${w.total_km} km` : "");
+  const dur = totals?.totalSecs ? formatDurationShort(totals.totalSecs) : (Number(w.duration_min) > 0 ? formatDurationShort(w.duration_min * 60) : "");
+  const meta = [km, dur ? `≈ ${dur}` : ""].filter(Boolean).join(" · ");
+
+  const btn = {
+    flex: "1 1 0",
+    minHeight: 46,
+    borderRadius: 12,
+    border: "none",
+    fontFamily: "inherit",
+    fontWeight: 800,
+    fontSize: ".85em",
+    cursor: "pointer",
+  };
+
+  return (
+    <>
+      <section
+        aria-label={`Entreno de ${whenLabel(d, todayYmd).toLowerCase()}`}
+        style={{ background: "#0d1f38", color: "#fff", borderRadius: 18, padding: 16, marginBottom: 14, display: "flex", flexDirection: "column", gap: 12 }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+          <span style={{ fontSize: ".7em", fontWeight: 800, letterSpacing: ".1em", textTransform: "uppercase", color: "#fdba74" }}>
+            {whenLabel(d, todayYmd)}
+          </span>
+          {typeLabel ? (
+            <span style={{ fontSize: ".66em", fontWeight: 800, letterSpacing: ".06em", padding: "3px 9px", borderRadius: 999, background: "rgba(255,255,255,.12)", color: "#e2e8f0", textTransform: "uppercase" }}>
+              {typeLabel}
+            </span>
+          ) : null}
+        </div>
+        <div>
+          <div style={{ fontSize: "1.2em", fontWeight: 800, lineHeight: 1.25, wordBreak: "break-word" }}>{w.title || "Entrenamiento"}</div>
+          {meta ? <div style={{ fontSize: ".82em", color: "#cbd5e1", marginTop: 4 }}>{meta}</div> : null}
+        </div>
+        {totals?.segments?.length > 1 ? <IntensityProfile segments={totals.segments} height={34} dark /> : null}
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" onClick={() => setDetailOpen(true)} style={{ ...btn, background: "#ea580c", color: "#fff" }}>
+            Ver pasos
+          </button>
+          {onOpenBriefing ? (
+            <button type="button" onClick={() => onOpenBriefing(w)} style={{ ...btn, background: "rgba(255,255,255,.12)", color: "#fff" }}>
+              Briefing
+            </button>
+          ) : null}
+          {isToday && onToggleDone ? (
+            <button type="button" onClick={() => void onToggleDone(w)} style={{ ...btn, background: "#fff", color: "#0f172a" }}>
+              Hecho
+            </button>
+          ) : null}
+        </div>
+      </section>
+      {detailOpen ? (
+        <WorkoutDetailSheet workout={w} vdot={vdot} onClose={() => setDetailOpen(false)} stripDescriptionPaces />
+      ) : null}
+    </>
+  );
+}
