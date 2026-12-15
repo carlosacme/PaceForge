@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
-import "./theme-dark.css";
+import darkCssUrl from "./theme-dark.css?url";
 import { applyTheme, watchSystemTheme } from "./lib/theme";
 import App from "./App.jsx";
 import InstallPwaBanner from "./components/InstallPwaBanner";
@@ -10,6 +10,22 @@ import { applyIosDocumentShell } from "./lib/platform";
 import { posthogInitOptions } from "./lib/posthogPrivacy";
 
 applyIosDocumentShell();
+/** Hoja del modo oscuro como <link> que se apaga en modo claro. */
+globalThis.__rafSetDarkStylesheet = (on) => {
+  let link = document.getElementById("raf-dark-css");
+  if (!on) {
+    if (link) link.disabled = true;
+    return;
+  }
+  if (!link) {
+    link = document.createElement("link");
+    link.id = "raf-dark-css";
+    link.rel = "stylesheet";
+    link.href = darkCssUrl;
+    document.head.appendChild(link);
+  }
+  link.disabled = false;
+};
 applyTheme();
 watchSystemTheme();
 
