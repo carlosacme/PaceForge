@@ -30,6 +30,8 @@ export default function AthleteOwnCalendar({
   onOpenBriefing,
   emptyHint = null,
   watchConnected = null,
+  onSyncWatch = null,
+  syncingWatch = false,
 }) {
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => {
     const n = new Date();
@@ -168,6 +170,17 @@ export default function AthleteOwnCalendar({
               </button>
             ))}
           </div>
+          {watchConnected === true && onSyncWatch ? (
+            <button
+              type="button"
+              onClick={onSyncWatch}
+              disabled={syncingWatch}
+              title="Trae de intervals.icu las actividades de los últimos 3 días"
+              style={{ minHeight: 34, padding: "0 12px", borderRadius: 8, border: "1px solid #bbf7d0", background: "#f0fdf4", color: "#166534", fontFamily: "inherit", fontWeight: 800, fontSize: ".72em", cursor: syncingWatch ? "wait" : "pointer", whiteSpace: "nowrap" }}
+            >
+              {syncingWatch ? "Sincronizando…" : "⟳ Sincronizar reloj"}
+            </button>
+          ) : null}
           <div style={{ display: calView === "month" ? "flex" : "none", gap: 8, alignItems: "center" }}>
             <button type="button" onClick={() => setCalendarViewMonth(({ y, m }) => (m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }))} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>←</button>
             <button type="button" onClick={() => setCalendarViewMonth(({ y, m }) => (m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }))} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>→</button>

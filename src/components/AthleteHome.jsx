@@ -65,6 +65,10 @@ const ATHLETE_HOME_WORKOUT_COLUMNS = [
   "actual_elevation_m",
   "actual_synced_at",
   "intervals_activity_id",
+  // Estado de envío al reloj (WatchStatusBadge). Sin estas columnas el atleta
+  // veía siempre "Por enviar".
+  "watch_pushed_at",
+  "watch_pushed_sig",
 ].join(",");
 
 import { refreshFcmTokenIfGranted } from "../firebase.js";
@@ -488,6 +492,36 @@ export default function AthleteHome({ profile }) {
     } catch { setIntervalsConnected(false); }
   }, [athleteInfo?.id]);
 
+  // "Sincronizar reloj": trae de intervals.icu las actividades de los últimos
+  // 3 días y completa los entrenos pendientes (mismo flujo que el webhook).
+  const [syncingWatch, setSyncingWatch] = useState(false);
+  const syncWatchNow = useCallback(async () => {
+    const athleteId = athleteInfo?.id;
+    if (!athleteId || syncingWatch) return;
+    setSyncingWatch(true);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) { setMessage("❌ Sesión expirada. Vuelve a entrar."); return; }
+      const res = await fetch("/api/integrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
+        body: JSON.stringify({ action: "sync-now", athlete_id: athleteId }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) { setMessage(`❌ ${d?.error || "No se pudo sincronizar"}`); return; }
+      await refreshWorkouts(athleteId);
+      setMessage(d.marked
+        ? `✅ Sincronizado: ${d.marked} entreno${d.marked === 1 ? "" : "s"} completado${d.marked === 1 ? "" : "s"} con tu reloj`
+        : d.activities
+          ? "✅ Sincronizado: tus actividades ya estaban registradas"
+          : "✅ Sincronizado: intervals.icu aún no tiene actividades de estos días. Si acabas de correr, abre intervals.icu y vuelve a intentarlo.");
+    } catch (e) {
+      setMessage(`❌ ${e?.message || "No se pudo sincronizar"}`);
+    } finally {
+      setSyncingWatch(false);
+    }
+  }, [athleteInfo?.id, syncingWatch, refreshWorkouts]);
+
   const workoutRpe = useAthleteWorkoutRpe({
     workouts,
     setWorkouts,
@@ -849,6 +883,8 @@ export default function AthleteHome({ profile }) {
         onOpenNot100={workoutOverlays.openNot100}
         onOpenBriefing={workoutOverlays.openBriefing}
         watchConnected={watchConnected}
+        onSyncWatch={syncWatchNow}
+        syncingWatch={syncingWatch}
         emptyHint={
           athleteNeedsCoachLink && coachRequestPending
             ? "Vacío a propósito: tu solicitud ya está en camino. Un coach te asignará los entrenos cuando te acepte."
