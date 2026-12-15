@@ -116,6 +116,40 @@
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      /* Si tras un deploy el HTML en caché pide archivos que ya no existen, la app
+         quedaría en blanco: se recarga una vez pidiendo la versión nueva. Si aun así
+         no arranca en 15 s, se muestra un botón para reintentar. */
+      (function () {
+        var KEY = "raf_stale_reload_at";
+        function reloadOnce() {
+          try {
+            var last = Number(sessionStorage.getItem(KEY) || 0);
+            if (last && Date.now() - last < 30000) return false;
+            sessionStorage.setItem(KEY, String(Date.now()));
+            var u = new URL(location.href);
+            u.searchParams.set("_v", String(Date.now()));
+            location.replace(u.toString());
+            return true;
+          } catch (e) { return false; }
+        }
+        window.addEventListener("error", function (e) {
+          var t = e && e.target;
+          var src = t && (t.src || t.href);
+          if (src && /\/assets\//.test(src) && (t.tagName === "SCRIPT" || t.tagName === "LINK")) reloadOnce();
+        }, true);
+        setTimeout(function () {
+          var root = document.getElementById("root");
+          if (!root || root.childElementCount) return;
+          if (reloadOnce()) return;
+          root.innerHTML =
+            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif;background:#0d1f38;color:#f8fafc;text-align:center">' +
+            '<div><div style="font-weight:900;font-size:20px;margin-bottom:8px">La app está tardando en cargar</div>' +
+            '<div style="opacity:.75;font-size:14px;margin-bottom:18px">Revisa tu conexión y vuelve a intentarlo.</div>' +
+            '<button onclick="sessionStorage.removeItem(\'raf_stale_reload_at\');location.reload()" style="border:0;border-radius:12px;padding:12px 22px;background:#ea580c;color:#fff;font-weight:800;font-size:15px">Reintentar</button></div></div>';
+        }, 15000);
+      })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

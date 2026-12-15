@@ -8,8 +8,14 @@ import InstallPwaBanner from "./components/InstallPwaBanner";
 import { startNativeBuildUpdateWatcher } from "./lib/nativeBuildUpdate";
 import { applyIosDocumentShell } from "./lib/platform";
 import { posthogInitOptions } from "./lib/posthogPrivacy";
+import { reloadForNewBuild, cleanCacheBuster } from "./lib/staleBuild";
 
 applyIosDocumentShell();
+cleanCacheBuster();
+// Un archivo de la versión anterior ya no existe (deploy nuevo): recargar una vez.
+window.addEventListener("vite:preloadError", (event) => {
+  if (reloadForNewBuild()) event.preventDefault();
+});
 /** Hoja del modo oscuro como <link> que se apaga en modo claro. */
 globalThis.__rafSetDarkStylesheet = (on) => {
   let link = document.getElementById("raf-dark-css");
