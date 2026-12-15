@@ -1,4 +1,5 @@
 import React, { Suspense, useState, useEffect } from "react";
+import WelcomeTour from "./shared/WelcomeTour";
 import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import { ICON_NAMES } from "../lib/iconPaths";
@@ -136,6 +137,9 @@ export default function CoachChrome({
   return (
       <div className="pf-ios-min-svh" style={S.root}>
         {notification && <div style={S.notification}>✓ {notification}</div>}
+        {profile?.role === "coach" && !profile?.is_staff ? (
+          <WelcomeTour role="coach" userId={sessionUserId} createdAt={profile?.created_at} name={profile?.name} />
+        ) : null}
         <InviteModal
           open={inviteModalOpen}
           onClose={() => setInviteModalOpen(false)}

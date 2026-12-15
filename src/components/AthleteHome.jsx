@@ -9,6 +9,7 @@ import CoachLinkActions from "./AthleteHome/CoachLinkActions";
 import AchievementsGrid from "./AthleteHome/AchievementsGrid";
 import AthleteFormaFatigaPanel from "./AthleteHome/AthleteFormaFatigaPanel";
 import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./AthleteHome/AthleteProgressPanel";
+import WelcomeTour from "./shared/WelcomeTour";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
@@ -743,6 +744,7 @@ export default function AthleteHome({ profile }) {
 
   return (
     <div className="pf-athlete-screen" style={{ ...S.page, paddingBottom: 96, overflowX: "hidden", overflowY: "visible", position: "relative" }}>
+      <WelcomeTour role="athlete" userId={profile?.user_id} createdAt={profile?.created_at} name={profile?.name} />
       {message ? (
         <div style={{ ...S.card, border: `1px solid ${message.startsWith("✅") ? "rgba(34,197,94,.45)" : "rgba(239,68,68,.35)"}`, background: message.startsWith("✅") ? "rgba(34,197,94,.1)" : "rgba(239,68,68,.08)", color: message.startsWith("✅") ? "#166534" : "#fecaca", marginBottom: 14 }}>
           {message}

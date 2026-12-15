@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from "react";
 import { formatMessageTimestamp } from "../shared/appShared";
+import QuickReplies from "../shared/QuickReplies";
+import Icon from "../shared/Icon";
 
 export default function AthleteChatPanel({
   coachId,
@@ -10,6 +12,7 @@ export default function AthleteChatPanel({
   chatClearing,
   sendCoachChat,
   clearCoachChat,
+  athleteName = "",
 }) {
   const chatScrollRef = useRef(null);
 
@@ -44,7 +47,7 @@ export default function AthleteChatPanel({
             fontSize: ".72em",
           }}
         >
-          🗑 Limpiar chat
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 5 }}><Icon name="trash" size={13} /> Limpiar chat</span>
         </button>
       </div>
       <div
@@ -91,6 +94,7 @@ export default function AthleteChatPanel({
           })
         )}
       </div>
+      <QuickReplies athleteName={athleteName} draft={chatDraft} onPick={setChatDraft} />
       <div style={{ display: "flex", gap: 8, alignItems: "stretch" }}>
         <input
           type="text"
@@ -116,7 +120,7 @@ export default function AthleteChatPanel({
           onClick={sendCoachChat}
           disabled={chatSending || !chatDraft.trim() || !coachId}
           style={{
-            background: chatSending || !chatDraft.trim() ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)",
+            background: chatSending || !chatDraft.trim() ? "#e2e8f0" : "var(--pf-primary)",
             border: "none",
             borderRadius: 8,
             padding: "10px 16px",

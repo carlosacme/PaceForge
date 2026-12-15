@@ -686,6 +686,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           <AthleteCalendarSection part="grid" {...calendarSectionProps} />
 
           <AthleteChatPanel
+            athleteName={athlete?.name}
             coachId={coachId}
             chatMessages={athleteChat.chatMessages}
             chatDraft={athleteChat.chatDraft}
