@@ -2168,6 +2168,14 @@ export const formatMessageTimestamp = (value) => {
   return `${dayMonth}/${String(d.getFullYear()).slice(-2)} ${time}`;
 };
 
+/** Número positivo o null. Number(null) es 0: sin esto un campo vacío se mostraba como "0 km". */
+const positiveOrNull = (v, round = false) => {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return round ? Math.round(n) : n;
+};
+
 export const normalizeWorkoutRow = (row) => {
   const structure = normalizeWorkoutStructure(readStructure(row));
   const scheduled = normalizeScheduledDateYmd(row.scheduled_date);
@@ -2180,11 +2188,11 @@ export const normalizeWorkoutRow = (row) => {
     duration_min: Number.isFinite(Number(row.duration_min)) ? Number(row.duration_min) : 0,
     description: row.description || "", structure: Array.isArray(structure) ? structure : [],
     done: Boolean(row.done), rpe: clampWorkoutRpe(row.rpe),
-    manual_distance_km: Number.isFinite(Number(row.manual_distance_km)) ? Number(row.manual_distance_km) : null,
-    manual_duration_min: Number.isFinite(Number(row.manual_duration_min)) ? Number(row.manual_duration_min) : null,
-    manual_avg_hr: Number.isFinite(Number(row.manual_avg_hr)) ? Math.round(Number(row.manual_avg_hr)) : null,
-    manual_max_hr: Number.isFinite(Number(row.manual_max_hr)) ? Math.round(Number(row.manual_max_hr)) : null,
-    manual_calories: Number.isFinite(Number(row.manual_calories)) ? Math.round(Number(row.manual_calories)) : null,
+    manual_distance_km: positiveOrNull(row.manual_distance_km),
+    manual_duration_min: positiveOrNull(row.manual_duration_min),
+    manual_avg_hr: positiveOrNull(row.manual_avg_hr, true),
+    manual_max_hr: positiveOrNull(row.manual_max_hr, true),
+    manual_calories: positiveOrNull(row.manual_calories, true),
     athlete_notes: typeof row.athlete_notes === "string" ? row.athlete_notes : "",
     completed_at: row.completed_at || null,
     created_at: row.created_at || null,
