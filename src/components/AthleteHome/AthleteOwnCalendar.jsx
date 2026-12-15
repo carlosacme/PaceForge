@@ -29,6 +29,7 @@ export default function AthleteOwnCalendar({
   onOpenNot100,
   onOpenBriefing,
   emptyHint = null,
+  watchConnected = null,
 }) {
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => {
     const n = new Date();
@@ -187,6 +188,7 @@ export default function AthleteOwnCalendar({
             onPrev={() => shiftWeek(-1)}
             onNext={() => shiftWeek(1)}
             onToday={() => setWeekStart(mondayOf(new Date()))}
+            watchConnected={watchConnected}
           />
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
@@ -330,6 +332,7 @@ export default function AthleteOwnCalendar({
       ) : null}
 
       <WorkoutDetailSheet
+        watchConnected={watchConnected}
         workout={detailSheetWorkout}
         vdot={athleteLatestVdot}
         onClose={closeWorkoutDetailSheet}

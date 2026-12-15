@@ -9,6 +9,7 @@ import {
   isAuthLockContentionError,
   withAuthLockRetry,
   fetchUnreadMessageCounts,
+  fetchActiveDeviceConnections,
   formatLocalYMD,
 } from "./shared/appShared";
 import { buildCoachAlerts } from "../../lib/coachAlerts.js";
@@ -82,6 +83,7 @@ function Dashboard({
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
+  const [watchConnectedIds, setWatchConnectedIds] = useState(null);
   const [dashLoading, setDashLoading] = useState(true);
 
   const handleRequestAccepted = useCallback(async () => {
@@ -147,7 +149,7 @@ function Dashboard({
         const in7 = formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7));
         const { data: upData, error: upErr } = await supabase
           .from("workouts")
-          .select("athlete_id")
+          .select("id, athlete_id, scheduled_date, title, structure, done, watch_pushed_at, watch_pushed_sig")
           .in("coach_id", allCoachIds)
           .gte("scheduled_date", todayYmd)
           .lte("scheduled_date", in7);
@@ -175,6 +177,13 @@ function Dashboard({
     const ids = athleteIdsKey ? athleteIdsKey.split(",").map(Number) : [];
     fetchUnreadMessageCounts({ coachId: coachUserId, athleteIds: ids }).then(({ ok, byAthlete }) => {
       if (!cancelled && ok) setUnreadByAthlete(byAthlete);
+    });
+    // Quién tiene intervals.icu (vía al reloj). Si falla, no se evalúa el reloj.
+    fetchActiveDeviceConnections(ids).then(({ ok, byAthlete }) => {
+      if (cancelled) return;
+      setWatchConnectedIds(ok
+        ? new Set(Object.entries(byAthlete).filter(([, cs]) => cs.some((c) => c.provider === "intervals_icu")).map(([id]) => id))
+        : null);
     });
     return () => { cancelled = true; };
   }, [athleteIdsKey, coachUserId, unreadTick]);
@@ -213,8 +222,9 @@ function Dashboard({
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
+    watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),

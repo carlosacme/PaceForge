@@ -352,6 +352,10 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const calendarSectionProps = {
     ...athleteCalendar,
     loadingWorkouts,
+    // true/false solo cuando el mapa de conexiones cargó; null = no se sabe.
+    watchConnected: deviceConnectionsReady && athlete
+      ? (deviceConnections[String(athlete.id)] || []).some((c) => c.provider === "intervals_icu")
+      : null,
     racesByDate: athleteRaces.racesByDate,
     onOpenRaceModal: athleteRaces.openRaceModal,
     onOpenRaceMenu: athleteRaces.openRaceCalendarMenu,

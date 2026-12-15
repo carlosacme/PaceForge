@@ -54,6 +54,7 @@ import {
   isRunWorkout,
 } from "../src/lib/intervals.js";
 import { rescaleStructureToVdot, stripTestTimeGoalsFromStructure } from "../src/lib/enrichPace.js";
+import { workoutWatchSig } from "../src/lib/watchSync.js";
 import { readStructure } from "../src/lib/workoutStructure.js";
 import { resolveTargetVdotAfterTest } from "../src/lib/vdot.js";
 
@@ -336,7 +337,7 @@ async function pushWorkouts(conn, workouts, vdot) {
     );
   }
 
-  return workouts.map((w) => {
+  const results = workouts.map((w) => {
     if (!w.scheduled_date) {
       return {
         id: w.id, title: w.title, ok: false, action: null,
@@ -356,6 +357,32 @@ async function pushWorkouts(conn, workouts, vdot) {
       error: out.error,
     };
   });
+
+  await markWorkoutsPushed(workouts, results);
+  return results;
+}
+
+/**
+ * Sella watch_pushed_at / watch_pushed_sig en cada workout aceptado, para que
+ * la app muestre "En el reloj" o "Editado · reenviar" por entreno. La firma es
+ * de la fila tal como se leyó (src/lib/watchSync.js), igual que en el cliente.
+ * Best effort: si la columna aún no existe o el PATCH falla, el envío ya ocurrió.
+ */
+async function markWorkoutsPushed(workouts, results) {
+  const okIds = new Set(results.filter((r) => r.ok).map((r) => String(r.id)));
+  const at = new Date().toISOString();
+  const rows = workouts.filter((w) => okIds.has(String(w.id)));
+  await Promise.all(rows.map(async (w) => {
+    try {
+      await sb(`workouts?id=eq.${w.id}`, {
+        method: "PATCH",
+        prefer: "return=minimal",
+        body: { watch_pushed_at: at, watch_pushed_sig: workoutWatchSig(w) },
+      });
+    } catch (e) {
+      console.warn(`[pushWorkouts] no se pudo sellar watch_pushed_at de ${w.id}:`, e?.message || e);
+    }
+  }));
 }
 
 async function finishPush(athleteId, connId, results) {

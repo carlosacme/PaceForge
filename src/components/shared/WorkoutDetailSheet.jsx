@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import WorkoutDetailBreakdown from "../WorkoutDetailBreakdown";
 import WorkoutStructureTable from "./WorkoutStructureTable";
+import WatchStatusBadge from "./WatchStatusBadge";
 
 /**
  * Sheet de detalle del plan: desglose (Pasos) + tabla de estructura.
@@ -18,6 +19,7 @@ export default function WorkoutDetailSheet({
   onEdit,
   onDelete,
   stripDescriptionPaces = false,
+  watchConnected = null,
 }) {
   useEffect(() => {
     if (!workout) return undefined;
@@ -110,6 +112,11 @@ export default function WorkoutDetailSheet({
         </div>
 
         <div style={{ padding: "12px 16px 16px", overflowY: "auto", minHeight: 0, flex: "1 1 auto" }}>
+          {watchConnected === true ? (
+            <div style={{ marginBottom: 10 }}>
+              <WatchStatusBadge workout={w} connected={watchConnected} />
+            </div>
+          ) : null}
           <WorkoutDetailBreakdown workout={w} vdot={vdot} stripDescriptionPaces={stripDescriptionPaces} />
 
           {Array.isArray(structure) && structure.length > 0 ? (

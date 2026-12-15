@@ -9,6 +9,7 @@ import AchievementsGrid from "./AthleteHome/AchievementsGrid";
 import AthleteFormaFatigaPanel from "./AthleteHome/AthleteFormaFatigaPanel";
 import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./AthleteHome/AthleteProgressPanel";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
+import { useWatchConnected } from "../hooks/useWatchConnected";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
 import AthleteChatSheet from "./AthleteHome/AthleteChatSheet";
@@ -674,6 +675,8 @@ export default function AthleteHome({ profile }) {
     },
   });
 
+  const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
+
   // Último VDOT evaluado (misma regla que AthleteOwnCalendar).
   const athleteHomeVdot = useMemo(() => {
     const rows = athleteEvaluations || [];
@@ -816,6 +819,7 @@ export default function AthleteHome({ profile }) {
         vdot={athleteHomeVdot}
         onOpenBriefing={workoutOverlays.openBriefing}
         onToggleDone={workoutRpe.toggleDone}
+        watchConnected={watchConnected}
       />
       <WeatherWidget />
 {(() => {
@@ -844,6 +848,7 @@ export default function AthleteHome({ profile }) {
         onToggleDone={workoutRpe.toggleDone}
         onOpenNot100={workoutOverlays.openNot100}
         onOpenBriefing={workoutOverlays.openBriefing}
+        watchConnected={watchConnected}
         emptyHint={
           athleteNeedsCoachLink && coachRequestPending
             ? "Vacío a propósito: tu solicitud ya está en camino. Un coach te asignará los entrenos cuando te acepte."
