@@ -222,6 +222,17 @@ body {
   white-space: nowrap;
 }
 
+/* Aparición de la tarjeta de celebración. */
+@keyframes pf-pop {
+  0% { transform: scale(0.82); opacity: 0; }
+  60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1); }
+}
+.pf-pop { animation: pf-pop 0.42s cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+@media (prefers-reduced-motion: reduce) {
+  .pf-pop { animation: none; }
+}
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {

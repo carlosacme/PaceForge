@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
+import Icon from "../shared/Icon";
+import ShareWorkoutModal from "../shared/ShareWorkoutModal";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import AthleteWeekView from "./AthleteWeekView";
 import { mondayOf } from "../../lib/calendarDates";
@@ -32,7 +34,9 @@ export default function AthleteOwnCalendar({
   watchConnected = null,
   onSyncWatch = null,
   syncingWatch = false,
+  athleteName = "",
 }) {
+  const [shareWorkout, setShareWorkout] = useState(null);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => {
     const n = new Date();
     return { y: n.getFullYear(), m: n.getMonth() };
@@ -333,6 +337,16 @@ export default function AthleteOwnCalendar({
               📊 Ver registro
             </button>
           ) : null}
+          {ctxMenuAthleteWorkout.done ? (
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={(e) => { e.stopPropagation(); const row = ctxMenuAthleteWorkout; closeAthleteCalendarCtxMenu(); setShareWorkout(row); }}
+              style={{ display: "flex", alignItems: "center", gap: 8, width: "100%", textAlign: "left", background: "transparent", border: "none", borderRadius: 8, padding: "10px 12px", color: "#ea580c", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".86em" }}
+            >
+              <Icon name="upload" size={16} /> Compartir entreno
+            </button>
+          ) : null}
           <button
             type="button"
             onMouseDown={(e) => e.preventDefault()}
@@ -352,6 +366,9 @@ export default function AthleteOwnCalendar({
         canEditPlan={false}
         stripDescriptionPaces
       />
+      {shareWorkout ? (
+        <ShareWorkoutModal workout={shareWorkout} vdot={athleteLatestVdot} athleteName={athleteName} onClose={() => setShareWorkout(null)} />
+      ) : null}
       <WorkoutRegistroModal
         workout={registroModal}
         athleteVdot={athleteLatestVdot}

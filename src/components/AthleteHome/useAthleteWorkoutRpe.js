@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
+import { celebrate, weekCompletion, claimWeekCelebration } from "../../lib/celebrate";
 import { supabase } from "../../lib/supabase";
 import {
-  achievementJoinMeta,
   ATHLETE_ACHIEVEMENT_DISPLAY_LIST,
   computeAchievementProgress,
   evaluateAndAwardAthleteAchievements,
@@ -29,23 +29,6 @@ function composeAthleteNotes(feelingText, notes) {
   return [`Cómo me sentí: ${feeling}`, body].filter(Boolean).join("\n");
 }
 
-function medalLabelFromAward(row) {
-  const meta = achievementJoinMeta(row);
-  const code = row?.achievement_code || meta?.code || "";
-  const fromDisplay = ATHLETE_ACHIEVEMENT_DISPLAY_LIST.find((a) => (a.codes || []).includes(code));
-  const icon = (meta?.icon && String(meta.icon).trim()) || fromDisplay?.icon || "🏅";
-  const rawName = meta?.name && String(meta.name).trim();
-  const name = (rawName && rawName !== code ? rawName : null) || fromDisplay?.name || code;
-  return `${icon} ${name}`.trim();
-}
-
-function medalToastText(newAwards) {
-  const labels = (newAwards || []).map(medalLabelFromAward).filter(Boolean);
-  if (!labels.length) return "";
-  if (labels.length === 1) return `¡Nueva medalla desbloqueada! ${labels[0]}`;
-  return `¡${labels.length} medallas nuevas! ${labels.join(" · ")}`;
-}
-
 /**
  * Marcar hecho del atleta + modal RPE.
  * No unificar con Athletes/toggleWorkoutDone ni WorkoutRegistroModal.
@@ -63,7 +46,6 @@ export function useAthleteWorkoutRpe({
   setAchievementsCatalog,
   setEarnedAchievements,
   setAchProgress,
-  setMedalToast,
 }) {
   const toggleDoneBusyIdRef = useRef(null);
   const [forceManualFields, setForceManualFields] = useState(false);
@@ -188,6 +170,15 @@ export function useAthleteWorkoutRpe({
       return;
     }
     if (next && athleteInfo?.id) {
+      const week = weekCompletion(nextWorkouts, String(w.scheduled_date || "").slice(0, 10));
+      if (week.complete && claimWeekCelebration(athleteInfo.id, week.monday)) {
+        celebrate({
+          kicker: "¡Semana completa!",
+          title: `${week.done} de ${week.total} sesiones`,
+          text: "Cumpliste todo lo planeado esta semana. Así se construye la forma.",
+          icon: "check",
+        });
+      }
       if (athleteInfo?.coach_id) {
         void notifyCoachWorkoutCompletedFromClient({
           workout: { ...w, done: true },
@@ -216,11 +207,14 @@ export function useAthleteWorkoutRpe({
         setEarnedAchievements(snapshot.earned || []);
         setAchProgress(progress || computeAchievementProgress(nextWorkouts.filter((x) => x.done)));
         if (newAwards.length > 0) {
-          const text = medalToastText(newAwards);
-          if (text) {
-            setMedalToast(text);
-            setTimeout(() => setMedalToast(""), 4200);
-          }
+          const first = newAwards[0]?.achievements || {};
+          const others = newAwards.length - 1;
+          celebrate({
+            kicker: "¡Nueva insignia!",
+            title: first.name || "Logro desbloqueado",
+            text: [first.description, others > 0 ? `Y ${others} ${others === 1 ? "insignia más" : "insignias más"}.` : ""].filter(Boolean).join(" "),
+            badge: first.icon || null,
+          });
         }
       }).catch((e) => {
         console.warn("[AthleteHome] evaluateAndAward after done:", e);

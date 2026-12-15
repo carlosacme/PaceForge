@@ -22,7 +22,7 @@ import AthleteWorkoutOverlays from "./AthleteHome/AthleteWorkoutOverlays";
 import AthleteOwnCalendar from "./AthleteHome/AthleteOwnCalendar";
 import { useAthleteWorkoutRpe } from "./AthleteHome/useAthleteWorkoutRpe";
 import AthleteRpeModal from "./AthleteHome/AthleteRpeModal";
-import AthleteMedalToast from "./AthleteHome/AthleteMedalToast";
+import CelebrationHost from "./shared/CelebrationHost";
 import {
   formatLocalYMD,
   normalizeAthlete,
@@ -155,7 +155,6 @@ export default function AthleteHome({ profile }) {
   const [earnedAchievements, setEarnedAchievements] = useState([]);
   const [achProgress, setAchProgress] = useState(null);
   const [athleteEvaluations, setAthleteEvaluations] = useState([]);
-  const [medalToast, setMedalToast] = useState("");
   const [pushInviteDismissed, setPushInviteDismissed] = useState(() =>
     typeof localStorage !== "undefined" && localStorage.getItem("raf_push_invite_dismissed") === "1",
   );
@@ -537,7 +536,6 @@ export default function AthleteHome({ profile }) {
     setAchievementsCatalog,
     setEarnedAchievements,
     setAchProgress,
-    setMedalToast,
   });
 
   // Al volver: workouts + ficha (nombre/avatar/coach/plan) + intervals.
@@ -883,6 +881,7 @@ export default function AthleteHome({ profile }) {
       <AthleteHomeProgress cardStyle={S.card} workouts={workouts} />
 
       <AthleteOwnCalendar
+        athleteName={athleteInfo?.name || profile?.name || ""}
         cardStyle={S.card}
         workouts={workouts}
         loading={loading}
@@ -1058,7 +1057,7 @@ export default function AthleteHome({ profile }) {
       />
 
 
-      <AthleteMedalToast text={medalToast} />
+      <CelebrationHost />
 
       <AthleteRpeModal
         cardStyle={S.card}
