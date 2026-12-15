@@ -113,21 +113,26 @@ export default function WorkoutDetailSheet({
           <WorkoutDetailBreakdown workout={w} vdot={vdot} stripDescriptionPaces={stripDescriptionPaces} />
 
           {Array.isArray(structure) && structure.length > 0 ? (
-            <div style={{ marginTop: 16 }}>
-              <div
+            <details style={{ marginTop: 16 }}>
+              <summary
                 style={{
-                  fontSize: ".68em",
-                  letterSpacing: ".12em",
+                  fontSize: ".7em",
+                  letterSpacing: ".1em",
                   textTransform: "uppercase",
                   fontWeight: 800,
-                  color: "#17c6a3",
-                  marginBottom: 8,
+                  color: "#475569",
+                  cursor: "pointer",
+                  minHeight: 32,
+                  display: "flex",
+                  alignItems: "center",
                 }}
               >
-                Estructura
+                Ver tabla de estructura
+              </summary>
+              <div style={{ marginTop: 8 }}>
+                <WorkoutStructureTable structure={structure} title={w.title} />
               </div>
-              <WorkoutStructureTable structure={structure} title={w.title} />
-            </div>
+            </details>
           ) : null}
         </div>
 

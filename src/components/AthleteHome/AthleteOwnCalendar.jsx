@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
+import AthleteWeekView from "./AthleteWeekView";
+import { mondayOf } from "../../lib/calendarDates";
 import WorkoutRegistroModal from "../Athletes/WorkoutRegistroModal";
 import { useWorkoutRegistro } from "../Athletes/useWorkoutRegistro";
 import {
@@ -32,6 +34,21 @@ export default function AthleteOwnCalendar({
     const n = new Date();
     return { y: n.getFullYear(), m: n.getMonth() };
   });
+  // Vista semana por defecto en pantallas estrechas: el mes solo cabe 2
+  // títulos recortados por día. La elección se recuerda en este navegador.
+  const [calView, setCalView] = useState(() => {
+    try {
+      const saved = localStorage.getItem("raf_athlete_cal_view");
+      if (saved === "week" || saved === "month") return saved;
+    } catch { /* storage no disponible */ }
+    return typeof window !== "undefined" && window.innerWidth < 720 ? "week" : "month";
+  });
+  const chooseCalView = (v) => {
+    setCalView(v);
+    try { localStorage.setItem("raf_athlete_cal_view", v); } catch { /* ignore */ }
+  };
+  const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
+  const shiftWeek = (n) => setWeekStart((d) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n));
   const [athleteCalendarCtxMenu, setAthleteCalendarCtxMenu] = useState(null);
   const [detailWorkoutId, setDetailWorkoutId] = useState(null);
   const athleteCalendarCtxMenuRef = useRef(null);
@@ -136,8 +153,21 @@ export default function AthleteOwnCalendar({
     <>
       <div style={{ ...cardStyle, marginBottom: 14, maxWidth: "100%", minWidth: 0, overflow: "hidden" }}>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-          <div style={{ fontSize: ".65em", letterSpacing: ".15em", color: "#334155", textTransform: "uppercase" }}>CALENDARIO · {calendarMonthLabel}</div>
-          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <div style={{ fontSize: ".65em", letterSpacing: ".15em", color: "#334155", textTransform: "uppercase" }}>CALENDARIO{calView === "month" ? ` · ${calendarMonthLabel}` : ""}</div>
+          <div role="group" aria-label="Vista del calendario" style={{ display: "flex", background: "#eef2f7", borderRadius: 10, padding: 3 }}>
+            {[{ id: "week", label: "Semana" }, { id: "month", label: "Mes" }].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={calView === t.id}
+                onClick={() => chooseCalView(t.id)}
+                style={{ minHeight: 34, padding: "0 12px", border: "none", borderRadius: 8, background: calView === t.id ? "#fff" : "transparent", boxShadow: calView === t.id ? "0 1px 2px rgba(15,23,42,.08)" : "none", fontFamily: "inherit", fontWeight: 800, fontSize: ".74em", color: calView === t.id ? "#0f172a" : "#475569", cursor: "pointer" }}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div style={{ display: calView === "month" ? "flex" : "none", gap: 8, alignItems: "center" }}>
             <button type="button" onClick={() => setCalendarViewMonth(({ y, m }) => (m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }))} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>←</button>
             <button type="button" onClick={() => setCalendarViewMonth(({ y, m }) => (m === 11 ? { y: y + 1, m: 0 } : { y, m: m + 1 }))} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>→</button>
           </div>
@@ -149,6 +179,15 @@ export default function AthleteOwnCalendar({
         ) : null}
         {loading ? (
           <div style={{ color: "#64748b", fontSize: ".85em", padding: "20px 0" }}>Cargando...</div>
+        ) : calView === "week" ? (
+          <AthleteWeekView
+            weekStart={weekStart}
+            workoutsByDate={workoutsByDate}
+            onOpenWorkout={openAthleteWorkoutMenu}
+            onPrev={() => shiftWeek(-1)}
+            onNext={() => shiftWeek(1)}
+            onToday={() => setWeekStart(mondayOf(new Date()))}
+          />
         ) : (
           <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, width: "100%", minWidth: 0, maxWidth: "100%", boxSizing: "border-box" }}>
             {DAYS.map((d) => <div key={d} style={{ fontSize: ".65em", textAlign: "center", color: "#334155", padding: "4px 0" }}>{d}</div>)}

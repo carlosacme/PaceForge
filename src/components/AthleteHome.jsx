@@ -8,6 +8,7 @@ import CoachLinkActions from "./AthleteHome/CoachLinkActions";
 import AchievementsGrid from "./AthleteHome/AchievementsGrid";
 import AthleteFormaFatigaPanel from "./AthleteHome/AthleteFormaFatigaPanel";
 import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./AthleteHome/AthleteProgressPanel";
+import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
 import AthleteChatSheet from "./AthleteHome/AthleteChatSheet";
@@ -673,6 +674,12 @@ export default function AthleteHome({ profile }) {
     },
   });
 
+  // Último VDOT evaluado (misma regla que AthleteOwnCalendar).
+  const athleteHomeVdot = useMemo(() => {
+    const rows = athleteEvaluations || [];
+    const v = Number(rows[rows.length - 1]?.vdot);
+    return Number.isFinite(v) && v > 0 ? v : 42.5;
+  }, [athleteEvaluations]);
 
   const iosSoloLocked = iosApp && !loading && soloAthleteIosLocked({
     userId: profile?.user_id,
@@ -804,6 +811,12 @@ export default function AthleteHome({ profile }) {
           </div>
         </div>
       ) : null}
+      <AthleteNextWorkoutCard
+        workouts={workouts}
+        vdot={athleteHomeVdot}
+        onOpenBriefing={workoutOverlays.openBriefing}
+        onToggleDone={workoutRpe.toggleDone}
+      />
       <WeatherWidget />
 {(() => {
         const weatherNote = getWorkoutWeatherNote();
