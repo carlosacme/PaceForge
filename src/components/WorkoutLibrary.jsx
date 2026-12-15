@@ -30,6 +30,7 @@ import {
   mapJsonWorkoutToLibraryDraft,
   INVALID_JSON_WORKOUT_FORMAT_MSG,
 } from "../lib/fitImport";
+import LibraryCheckPanel from "./LibraryCheckPanel";
 import MarketplacePlanWorkoutsAccordion from "./shared/MarketplacePlanWorkoutsAccordion";
 import LibraryFolderSelect from "./shared/LibraryFolderSelect";
 import {
@@ -112,6 +113,8 @@ function WorkoutLibrary({
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogCopyingId, setCatalogCopyingId] = useState(null);
   const [fitFolderId, setFitFolderId] = useState(null);
+
+  const [libraryCheckOpen, setLibraryCheckOpen] = useState(false);
 
   const load = useCallback(async () => {
     if (!coachUserId) {
@@ -1029,6 +1032,14 @@ function WorkoutLibrary({
       </div>
       <div style={{ ...S.card, marginBottom: 18 }}>
         <input ref={fitInputRef} type="file" accept=".fit,.json" multiple onChange={onFitFilesSelected} style={{ display: "none" }} />
+        {libraryCheckOpen ? (
+          <LibraryCheckPanel
+            coachUserId={coachUserId}
+            notify={notify}
+            onClose={() => setLibraryCheckOpen(false)}
+            onFixed={() => load()}
+          />
+        ) : null}
         <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 10 }}>
           <div style={{ fontSize: ".72em", color: "#64748b" }}>Buscar por nombre o tipo</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -1077,6 +1088,26 @@ function WorkoutLibrary({
             >
               {fitImporting ? "Leyendo…" : "📂 Importar .fit/.json"}
             </button>
+            {activeTab === "mine" ? (
+              <button
+                type="button"
+                onClick={() => setLibraryCheckOpen(true)}
+                disabled={!coachUserId}
+                style={{
+                  border: "1px solid #fed7aa",
+                  background: "#fff7ed",
+                  color: "#9a3412",
+                  borderRadius: 8,
+                  padding: "8px 12px",
+                  fontWeight: 800,
+                  cursor: coachUserId ? "pointer" : "not-allowed",
+                  fontFamily: "inherit",
+                  fontSize: ".78em",
+                }}
+              >
+                🔎 Revisar biblioteca
+              </button>
+            ) : null}
           </div>
         </div>
         <input

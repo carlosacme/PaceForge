@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from "react";
+import { pushToWatch } from "../../lib/watchPushClient";
+import { workoutWatchSig } from "../../lib/watchSync";
 import { supabase } from "../../lib/supabase";
 import {
   WORKOUT_TYPES,
@@ -211,6 +213,27 @@ export function useAthleteCalendar({
     };
   }, [calendarCtxMenu]);
 
+  /**
+   * Si el entreno YA estaba en el reloj, al editarlo o moverlo se reenvía solo
+   * (upsert por external_id: actualiza el evento, no duplica). Los que nunca se
+   * enviaron se respetan: enviarlos sigue siendo decisión del coach. Fechas
+   * pasadas no viajan (el servidor también las rechaza).
+   */
+  const resyncEditedToWatch = (before, after) => {
+    const athleteId = after?.athlete_id ?? before?.athlete_id ?? athlete?.id;
+    if (!before?.watch_pushed_at || !athleteId || !mayHaveIntervals(athleteId)) return;
+    if (String(after?.scheduled_date || "").slice(0, 10) < formatLocalYMD(new Date())) return;
+    pushToWatch({ athleteId, workoutId: after.id }).then((r) => {
+      if (r.ok) {
+        const stamp = { watch_pushed_at: new Date().toISOString(), watch_pushed_sig: workoutWatchSig(after) };
+        setWorkouts((rows) => rows.map((x) => (String(x.id) === String(after.id) ? { ...x, ...stamp } : x)));
+        notify?.("Actualizado también en el reloj del atleta");
+      } else {
+        notify?.(`Se guardó, pero no se pudo actualizar en el reloj: ${r.error}`);
+      }
+    });
+  };
+
   const moveWorkoutToDate = async (workoutId, nextDate, withToast = true) => {
     const target = formatLocalYMD(new Date(`${nextDate}T12:00:00`));
     if (!target) return;
@@ -224,6 +247,8 @@ export function useAthleteCalendar({
       return;
     }
     if (withToast) notify?.(`Workout movido al ${target}`);
+    const moved = prev.find((x) => String(x.id) === String(workoutId));
+    if (moved) resyncEditedToWatch(moved, { ...moved, scheduled_date: target });
   };
 
   const saveWorkoutEdits = async () => {
@@ -249,6 +274,7 @@ export function useAthleteCalendar({
       return;
     }
     notify?.("Workout actualizado");
+    resyncEditedToWatch(panelWorkout, { ...panelWorkout, ...payload });
     closeWorkoutPanel();
   };
 
