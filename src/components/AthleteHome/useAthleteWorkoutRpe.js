@@ -112,7 +112,8 @@ export function useAthleteWorkoutRpe({
       total_km: Number.isFinite(parsedDistance) && parsedDistance > 0 ? parsedDistance : workoutRow.total_km,
       duration_min: Number.isFinite(durationMin) && durationMin > 0 ? durationMin : workoutRow.duration_min,
       rpe: parsedRpe ?? workoutRow.rpe ?? null,
-      completed_at: new Date().toISOString(),
+      // Si el reloj ya lo completó, conservar la hora real de la actividad.
+      completed_at: workoutRow.completed_at || new Date().toISOString(),
       done: true,
     };
     setManualSummarySaving(true);
@@ -237,8 +238,23 @@ export function useAthleteWorkoutRpe({
     }
   };
 
+  /** Valorar (RPE, cómo se sintió) un entreno que ya está hecho, p. ej. por el reloj. */
+  const rateWorkout = (w) => {
+    if (!w?.id || !w.done) return;
+    openWorkoutSummaryModal(w);
+  };
+
+  /** Con reloj conectado: registrar a mano un día pasado en que corrió sin reloj. */
+  const logWithoutWatch = (w) => {
+    if (!w?.id || w.done) return;
+    setForceManualFields(true);
+    void toggleDone(w);
+  };
+
   return {
     toggleDone,
+    rateWorkout,
+    logWithoutWatch,
     workoutSummaryModal,
     manualSummaryForm,
     setManualSummaryForm,

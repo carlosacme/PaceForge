@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Icon from "../shared/Icon";
 import ShareWorkoutModal from "../shared/ShareWorkoutModal";
+import { doneActions } from "../../lib/doneActions";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import AthleteWeekView from "./AthleteWeekView";
 import { mondayOf } from "../../lib/calendarDates";
@@ -28,6 +29,8 @@ export default function AthleteOwnCalendar({
   loading,
   evaluations,
   onToggleDone,
+  onRateWorkout = null,
+  onLogWithoutWatch = null,
   onOpenNot100,
   onOpenBriefing,
   emptyHint = null,
@@ -301,14 +304,36 @@ export default function AthleteOwnCalendar({
             padding: 6,
           }}
         >
-          <button
-            type="button"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={(e) => { e.stopPropagation(); const row = ctxMenuAthleteWorkout; closeAthleteCalendarCtxMenu(); void onToggleDone(row); }}
-            style={{ display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderRadius: 8, padding: "10px 12px", color: "#0f172a", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", fontSize: ".82em" }}
-          >
-            {ctxMenuAthleteWorkout.done ? "✓ Marcar pendiente" : "✓ Marcar hecho"}
-          </button>
+          {(() => {
+            const acts = doneActions({ watchConnected, workout: ctxMenuAthleteWorkout, todayYmd: formatLocalYMD(new Date()) });
+            const itemStyle = { display: "block", width: "100%", textAlign: "left", background: "transparent", border: "none", borderRadius: 8, padding: "10px 12px", color: "#0f172a", fontWeight: 600, cursor: "pointer", fontFamily: "inherit", fontSize: ".86em" };
+            const run = (fn) => (e) => { e.stopPropagation(); const row = ctxMenuAthleteWorkout; closeAthleteCalendarCtxMenu(); fn(row); };
+            return (
+              <>
+                {acts.markDone || acts.unmark ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run((row) => void onToggleDone(row))} style={itemStyle}>
+                    {ctxMenuAthleteWorkout.done ? "✓ Marcar pendiente" : "✓ Marcar hecho"}
+                  </button>
+                ) : null}
+                {acts.sync && onSyncWatch ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run(() => void onSyncWatch())} disabled={syncingWatch} style={itemStyle}>
+                    ⌚ {syncingWatch ? "Sincronizando…" : "Sincronizar reloj"}
+                    <div style={{ fontSize: ".82em", fontWeight: 500, color: "#64748b", marginTop: 2 }}>Se marca hecho solo cuando llega la actividad</div>
+                  </button>
+                ) : null}
+                {acts.rate && onRateWorkout ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run((row) => onRateWorkout(row))} style={itemStyle}>
+                    😊 ¿Cómo te sentiste?
+                  </button>
+                ) : null}
+                {acts.manualLog && onLogWithoutWatch ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run((row) => onLogWithoutWatch(row))} style={{ ...itemStyle, color: "#64748b" }}>
+                    ✍️ Registrar sin reloj
+                  </button>
+                ) : null}
+              </>
+            );
+          })()}
           {!ctxMenuAthleteWorkout.done && (
             <button
               type="button"
