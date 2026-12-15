@@ -31,6 +31,8 @@ import {
 } from "../lib/pushCronQuery.js";
 import { runWatchSyncBackfill } from "../lib/watchSyncBackfill.js";
 import { runIcuKeepalive } from "../lib/icuKeepalive.js";
+import { recordCronRun, cronHealthProblems, healthEmail, runBackup, opsAlertEmail } from "../lib/opsHealth.js";
+import { sendEmailViaResend } from "../lib/emailSender.js";
 import { athleteAdherence, coachWeeklyCopy, COACH_WEEKLY_KIND, COACH_WEEKLY_TYPE } from "../lib/teamAdherence.js";
 import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
 
@@ -685,25 +687,78 @@ async function handleTomorrowPreview(req, res) {
   }
 }
 
+/** Domingo 3 a. m.: copia de seguridad al bucket privado "backups". */
+async function handleBackup(req, res) {
+  const { supabase, error: cfgError } = adminClient();
+  if (!supabase) return res.status(500).json({ error: cfgError });
+  const result = await runBackup({ supabase, todayYmd: cronDate(req), dry: isDryRun(req) });
+  return res.status(result.ok ? 200 : 500).json(result);
+}
+
+/** 10 a. m.: ¿algún cron falló o no corrió? Si sí, correo al dueño. */
+async function handleHealth(req, res) {
+  const { supabase, error: cfgError } = adminClient();
+  if (!supabase) return res.status(500).json({ error: cfgError });
+  const nowMs = Date.now();
+  const since = new Date(nowMs - 10 * 86400000).toISOString();
+  const { data: runs, error } = await supabase
+    .from("cron_runs").select("job,started_at,ok,status,error").gte("started_at", since);
+  if (error) return res.status(500).json({ error: error.message });
+  const { data: first } = await supabase
+    .from("cron_runs").select("started_at").order("started_at", { ascending: true }).limit(1);
+  const trackingSinceMs = first?.[0] ? Date.parse(first[0].started_at) : null;
+  const problems = cronHealthProblems(runs || [], { nowMs, trackingSinceMs });
+  if (!problems.length || isDryRun(req)) return res.status(200).json({ ok: true, problems });
+  const to = await opsAlertEmail(supabase);
+  if (!to) return res.status(500).json({ error: "Sin destinatario para el aviso", problems });
+  const mail = healthEmail(problems);
+  const sent = await sendEmailViaResend({ to, subject: mail.subject, html: mail.html });
+  return res.status(sent.ok ? 200 : 500).json({ ok: sent.ok, problems, emailed: sent.ok });
+}
+
+const CRON_ACTIONS = {
+  remind: handleDailyReminders,
+  "weekly-summary": handleWeeklySummary,
+  "tomorrow-preview": handleTomorrowPreview,
+  "watch-sync": handleWatchSyncBackfill,
+  backup: handleBackup,
+  health: handleHealth,
+};
+
+/**
+ * Corre un cron y deja su fila en cron_runs antes de responder (en Vercel,
+ * lo que corre después de enviar la respuesta puede no terminar).
+ */
+export async function runCron(job, fn, req, res) {
+  const startedAt = Date.now();
+  if (!isDryRun(req)) {
+    const origEnd = res.end.bind(res);
+    let recorded = false;
+    res.end = (...args) => {
+      if (recorded) return origEnd(...args);
+      recorded = true;
+      const { supabase } = adminClient();
+      const status = res.statusCode;
+      const done = supabase
+        ? recordCronRun(supabase, { job, startedAt, ok: status < 400, status })
+        : Promise.resolve();
+      done.finally(() => origEnd(...args));
+      return res;
+    };
+  }
+  try {
+    return await fn(req, res);
+  } catch (e) {
+    console.error(`[cron ${job}]`, e);
+    if (!res.headersSent) return res.status(500).json({ error: String(e?.message || e) });
+  }
+}
+
 export default async function handler(req, res) {
-  if (req.method === "GET" && req.query.action === "remind") {
+  const cronFn = req.method === "GET" ? CRON_ACTIONS[req.query.action] : null;
+  if (cronFn) {
     if (!requireCron(req, res)) return;
-    return handleDailyReminders(req, res);
-  }
-
-  if (req.method === "GET" && req.query.action === "weekly-summary") {
-    if (!requireCron(req, res)) return;
-    return handleWeeklySummary(req, res);
-  }
-
-  if (req.method === "GET" && req.query.action === "tomorrow-preview") {
-    if (!requireCron(req, res)) return;
-    return handleTomorrowPreview(req, res);
-  }
-
-  if (req.method === "GET" && req.query.action === "watch-sync") {
-    if (!requireCron(req, res)) return;
-    return handleWatchSyncBackfill(req, res);
+    return runCron(req.query.action, cronFn, req, res);
   }
 
   if (req.method !== "POST") return res.status(405).end();
