@@ -557,3 +557,26 @@ test("no fusiona warmup/cooldown/rest ni ritmos distintos", () => {
   assert.equal(result.blocks[1].kind, "work");
   assert.equal(result.blocks[2].kind, "cooldown");
 });
+
+test("caso Julio 15-dic: 6x1000 + 400 m, vueltas casi iguales se asignan en orden", () => {
+  const E = "6:58-6:21";
+  const structure = [
+    { zone: "E", block_type: "Calentamiento", description: "WU", distance_km: "", target_pace: E, target_zone: "E", duration_min: "15" },
+    ...Array.from({ length: 6 }, () => [
+      { zone: "I", block_type: "Intervalo", description: "1km", distance_km: "1", target_pace: "4:55-4:49", target_zone: "I", duration_min: "" },
+      { block_type: "Recuperación", description: "Rec 6:30-7:05/km", distance_km: "0.4", target_pace: "6:30-7:05/km", duration_min: "" },
+    ]).flat(),
+    { zone: "E", block_type: "Enfriamiento", description: "CD", distance_km: "", target_pace: E, target_zone: "E", duration_min: "10" },
+  ];
+  // Vueltas reales de intervals.icu (actividad i223070001)
+  const real = [[901, 2480], [258, 1000], [145, 400], [258, 1000], [157, 402], [256, 1000], [154, 404],
+    [254, 1000], [155, 400], [255, 1000], [159, 397], [255, 1000], [165, 401], [600, 1690]];
+  const laps = real.map(([t, d]) => lap({ t, d }));
+  const r = compareBlocks({ structure, laps, vdot: 38.9, currentVdot: 38.9 });
+  assert.equal(r.blocks.length, 14);
+  r.blocks.forEach((b, i) => {
+    assert.equal(b.actual_dur_s, real[i][0], `bloque ${i + 1} (${b.step_name})`);
+    assert.equal(b.actual_dist_m, real[i][1], `bloque ${i + 1} (${b.step_name})`);
+  });
+  assert.equal(r.extra.filter((x) => x.reason === "unmatched").length, 0);
+});

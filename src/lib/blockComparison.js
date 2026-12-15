@@ -370,6 +370,12 @@ function kindBonus(kind, lap) {
 }
 
 const MIN_MATCH_RATIO = 0.55;
+/**
+ * Un ajuste "bueno" para tomar la PRIMERA ventana que sirva en orden. Sin esto,
+ * con series iguales (6x1000 + 400) ganaba una vuelta más adelante que cuadraba
+ * un poco mejor (400 m exactos vs 402 m) y todo lo demás quedaba corrido.
+ */
+const GOOD_MATCH_RATIO = 0.85;
 
 /**
  * Ventana consecutiva de laps sin usar cuya suma (dur o dist) mejor
@@ -379,9 +385,12 @@ const MIN_MATCH_RATIO = 0.55;
 function bestWindow(laps, used, target, key, minIndex, kind) {
   if (!(target > 0)) return null;
 
-  const search = (pool) => {
+  const search = (pool, firstGood = false) => {
     let best = null;
     for (let a = 0; a < pool.length; a++) {
+      // En orden: si la ventana que empieza aquí ya es buena y no hay huecos
+      // entre ella y lo anterior, se toma sin mirar vueltas más adelante.
+      if (firstGood && best && best.ratio >= GOOD_MATCH_RATIO) return best;
       let sum = 0;
       for (let b = a; b < pool.length; b++) {
         sum += Number(laps[pool[b]][key]) || 0;
@@ -405,7 +414,7 @@ function bestWindow(laps, used, target, key, minIndex, kind) {
   for (let i = 0; i < laps.length; i++) {
     if (!used[i] && i >= minIndex) unusedFrom.push(i);
   }
-  let best = search(unusedFrom);
+  let best = search(unusedFrom, true);
   if (!best || best.ratio < MIN_MATCH_RATIO) {
     const allUnused = [];
     for (let i = 0; i < laps.length; i++) if (!used[i]) allUnused.push(i);
