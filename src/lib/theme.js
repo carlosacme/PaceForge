@@ -38,6 +38,13 @@ export function applyTheme(pref = getThemePref(), doc = globalThis.document) {
   if (!doc?.documentElement) return "light";
   const theme = resolveTheme(pref, systemDark());
   doc.documentElement.classList.toggle("pf-dark", theme === "dark");
+  // La hoja oscura (muchos selectores sobre estilos en línea) solo se activa
+  // en modo oscuro: en claro no debe costar nada al recalcular estilos.
+  try {
+    globalThis.__rafSetDarkStylesheet?.(theme === "dark");
+  } catch {
+    /* ignore */
+  }
   const meta = doc.querySelector?.('meta[name="theme-color"]');
   if (meta) meta.setAttribute("content", theme === "dark" ? "#0b1220" : "#ff8a3d");
   return theme;
