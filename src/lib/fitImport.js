@@ -8,6 +8,12 @@
  * dependen de normalizeWorkoutStructure y WORKOUT_TYPES.
  */
 import FitParser from "fit-file-parser";
+import {
+  decodeFitWorkout,
+  expandFitWorkoutSteps,
+  fitStepToStructureRow,
+  estimateFitWorkoutTotals,
+} from "./fitWorkoutDecode.js";
 
 /** Mismos ids que WORKOUT_TYPES en appShared. No importar appShared. */
 const WORKOUT_TYPES = [
@@ -60,14 +66,51 @@ export const mapFitWorkoutType = ({ sport, title, speedChanges, durationMin, dis
   return "easy";
 };
 
+/**
+ * FIT de ENTRENO planificado (Garmin Connect, TrainingPeaks, generadores):
+ * pasos con duración/distancia y rango de ritmo. Se lee con el decodificador
+ * propio porque fit-file-parser solo conserva el último workout_step.
+ */
+const fitWorkoutFileToLibraryDraft = (file, decoded) => {
+  const flat = expandFitWorkoutSteps(decoded.steps);
+  const structure = flat.map(fitStepToStructureRow);
+  const { km, minutes } = estimateFitWorkoutTotals(flat);
+  const title =
+    decoded.name ||
+    String(file?.name || "Workout FIT").replace(/\.fit$/i, "").replace(/[_-]+/g, " ").trim();
+  const hasIntervals = decoded.steps.some((s) => s.repeatCount != null || s.intensity === "interval");
+  let type = mapFitWorkoutType({ sport: decoded.sport, title, speedChanges: 0, durationMin: minutes, distanceKm: km });
+  if (/\b(test|carrera|race)\b/i.test(title)) type = "race";
+  else if (/\b(largo|long)\b/i.test(title)) type = "long";
+  else if (/\b(rodaje|suave|easy|activaci[oó]n)\b/i.test(title)) type = "easy";
+  else if (type === "easy" && hasIntervals) type = "interval";
+  return {
+    id: `fit_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
+    sourceFileName: file?.name || "",
+    title,
+    sport: decoded.sport,
+    type,
+    duration_min: minutes,
+    total_km: km,
+    distance_km: km,
+    avg_hr: null,
+    structure,
+    speedChanges: 0,
+  };
+};
+
 export const parseFitFileToLibraryDraft = async (file) => {
+  const buffer = await file.arrayBuffer();
+  const decoded = decodeFitWorkout(buffer);
+  if (decoded?.steps?.length) return fitWorkoutFileToLibraryDraft(file, decoded);
+
   const parser = new FitParser({
     force: true,
     speedUnit: "km/h",
     lengthUnit: "km",
     mode: "cascade",
   });
-  const data = await parser.parseAsync(await file.arrayBuffer());
+  const data = await parser.parseAsync(buffer);
   const session = Array.isArray(data?.sessions) && data.sessions.length > 0 ? data.sessions[0] : null;
   const records = Array.isArray(data?.records) ? data.records : [];
   const laps = Array.isArray(data?.laps) ? data.laps : [];
