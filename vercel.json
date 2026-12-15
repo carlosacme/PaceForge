@@ -12,7 +12,7 @@
   ],
   "crons": [
     { "path": "/api/send-push?action=remind", "schedule": "0 12 * * *" },
-    { "path": "/api/send-push?action=weekly-summary", "schedule": "0 13 * * 1" },
+    { "path": "/api/send-push?action=weekly-summary", "schedule": "0 23 * * 0" },
     { "path": "/api/send-push?action=watch-sync", "schedule": "0 13 * * *" },
     { "path": "/api/send-push?action=tomorrow-preview", "schedule": "0 1 * * *" }
   ],
