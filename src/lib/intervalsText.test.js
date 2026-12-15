@@ -151,3 +151,41 @@ test("vista del plan: Long Progresivo se muestra en 2 pasos", () => {
   assert.equal(groups[1].step.zone, "M");
   assert.match(groups[0].step.label, /50' E pace \+ 15' E pace rápido/);
 });
+
+// Regresion (reportado por Julio Santana, dic 2026): "6x1000m I Pace" con
+// recuperaciones POR DISTANCIA (0.4 km, sin duracion). Antes la recuperacion se
+// descartaba y las 6 series se fundian en un bloque continuo de "6 km", tanto en
+// "Ver detalle" como en el texto que va al reloj.
+function sixBy1000DistanceRecoveries() {
+  const fast = {
+    zone: "I", block_type: "Intervalo", description: "1km", distance_km: "1",
+    target_pace: "4:18-4:12", target_zone: "I", duration_min: "",
+  };
+  const rec = {
+    block_type: "Recuperación", description: "Rec 6:30-7:05/km", distance_km: "0.4",
+    target_pace: "6:30-7:05/km", duration_min: "",
+  };
+  const structure = [
+    { zone: "E", block_type: "Calentamiento", description: "WU", distance_km: "", target_pace: "6:06-5:33", duration_min: "15" },
+  ];
+  for (let i = 0; i < 6; i++) structure.push({ ...fast }, { ...rec });
+  structure.push({ zone: "E", block_type: "Enfriamiento", description: "CD", distance_km: "", target_pace: "6:06-5:33", duration_min: "10" });
+  return { title: "6x1000m I Pace", structure };
+}
+
+test("recuperacion por distancia sin duracion: detalle agrupa 6x(1km + 0.4km)", () => {
+  const { groups } = getWorkoutDetailGroups(sixBy1000DistanceRecoveries(), VDOT);
+  const rep = groups.find((g) => g.type === "repeat");
+  assert.ok(rep, "debe existir un bloque Repetir");
+  assert.equal(rep.reps, 6);
+  assert.equal(rep.steps[0].distKm, 1);
+  assert.equal(rep.steps[1].distKm, 0.4);
+  assert.ok(!groups.some((g) => g.type === "single" && g.step.distKm === 6), "no debe fundir las series en 6 km");
+});
+
+test("recuperacion por distancia sin duracion: texto ICU lleva el descanso", () => {
+  const text = toIntervalsText(sixBy1000DistanceRecoveries(), VDOT, { watchStepLabels: true });
+  assert.match(text, /Main Set 6x/);
+  assert.match(text, /- RECUPERACIÓN 0\.4km 6:30-7:05\/km Pace intensity=rest/);
+  assert.doesNotMatch(text, /6km/);
+});
