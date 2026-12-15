@@ -31,6 +31,8 @@ import {
   INVALID_JSON_WORKOUT_FORMAT_MSG,
 } from "../lib/fitImport";
 import LibraryCheckPanel from "./LibraryCheckPanel";
+import { getWorkoutDetailGroups } from "../lib/intervals";
+import { computeWorkoutTotals } from "../lib/workoutTotals";
 import MarketplacePlanWorkoutsAccordion from "./shared/MarketplacePlanWorkoutsAccordion";
 import LibraryFolderSelect from "./shared/LibraryFolderSelect";
 import {
@@ -609,13 +611,21 @@ function WorkoutLibrary({
     const durationFromGpx = structureHasGradePct(rawStructure)
       ? estimateDurationMinFromStructure(structure)
       : null;
+    // Totales desde los pasos YA reescalados al atleta: los guardados en la
+    // plantilla pueden no cuadrar (ver "Revisar biblioteca") y además fueron
+    // calculados con otros ritmos. Si los pasos no alcanzan, la plantilla manda.
+    const stepTotals = computeWorkoutTotals(
+      getWorkoutDetailGroups({ title: assignedTitle, structure }, targetVdot).groups,
+    );
+    const stepsKm = stepTotals.complete && stepTotals.totalKm ? Math.round(stepTotals.totalKm * 10) / 10 : null;
+    const stepsMin = stepTotals.complete && stepTotals.totalSecs ? Math.round(stepTotals.totalSecs / 60) : null;
     return {
       athlete_id: athlete.id,
       coach_id: coachUserId,
       title: assignedTitle,
       type: row.type,
-      total_km: Number(row.total_km) || 0,
-      duration_min: durationFromGpx || Number(row.duration_min) || 0,
+      total_km: stepsKm ?? (Number(row.total_km) || 0),
+      duration_min: durationFromGpx || stepsMin || Number(row.duration_min) || 0,
       description: stripTestTimeGoalFromDescription(
         assignedTitle,
         row.description || "",
