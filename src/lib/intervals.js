@@ -208,9 +208,12 @@ function normalizeBlock(b, vdot) {
     // El calentamiento y la activacion van por TIEMPO si lo traen: su
     // distance_km es la de UNA repeticion ("0.1" en un 4x100m), no la del
     // bloque, y exportarlo por distancia convierte 5 min en 100 metros.
-    const distKm = isRecovery(label) || (secs && isWarmupish(label))
+    // Excepcion: una recuperacion SIN duracion ("6x(1km + 0.4km)") solo
+    // existe por distancia; descartarla borraba el descanso y fundia las
+    // series en un bloque continuo ("6 km" en vez de 6x1km + 0.4km).
+    const distKm = (isRecovery(label) && secs) || (secs && isWarmupish(label))
       ? null
-      : (parseDistKm(b.distance_km) ?? distKmFromLabel(label));
+      : (parseDistKm(b.distance_km) ?? (isRecovery(label) ? null : distKmFromLabel(label)));
     // Un bloque por distancia sobrevive aunque no tenga duracion parseable.
     if (!secs && distKm == null) return null;
     // OJO: no usar target_hr como fallback. Es un descriptor de pulso
@@ -223,9 +226,9 @@ function normalizeBlock(b, vdot) {
   // Formato A (builder manual): phase / pace / duration
   const label = b.phase || "";
   const secs = durationToSecs(b.duration);
-  const distKm = isRecovery(label) || (secs && isWarmupish(label))
+  const distKm = (isRecovery(label) && secs) || (secs && isWarmupish(label))
     ? null
-    : (parseDistKm(b.distance_km) ?? distKmFromLabel(label));
+    : (parseDistKm(b.distance_km) ?? (isRecovery(label) ? null : distKmFromLabel(label)));
   if (!secs && distKm == null) return null;
   const pace = parseNumericPace(b.pace) || qualitativeToPace(b.intensity, vdot);
   return { label, secs, pace, distKm };
