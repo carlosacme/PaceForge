@@ -84,6 +84,7 @@ function Dashboard({
 
   const [weekWorkouts, setWeekWorkouts] = useState([]);
   const [historyWorkouts, setHistoryWorkouts] = useState(null);
+  const [upcomingRaces, setUpcomingRaces] = useState(null);
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -167,9 +168,19 @@ function Dashboard({
           .select("id, athlete_id, scheduled_date, title, type, done, total_km, actual_synced_at, intervals_activity_id, actual_distance_km, manual_distance_km")
           .in("coach_id", allCoachIds)
           .gte("scheduled_date", from35)
-          .lte("scheduled_date", todayYmd);
+          .lte("scheduled_date", formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21)));
         if (isAuthLockContentionError(hErr)) throw hErr;
         setHistoryWorkouts(hErr ? null : (hData || []));
+
+        // Carreras A/B de los próximos 21 días: revisión de afinamiento.
+        const { data: rData, error: rErr } = await supabase
+          .from("races")
+          .select("id, athlete_id, name, date, distance, priority")
+          .in("coach_id", allCoachIds)
+          .gt("date", todayYmd)
+          .lte("date", formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21)));
+        if (isAuthLockContentionError(rErr)) throw rErr;
+        setUpcomingRaces(rErr ? null : (rData || []));
       });
     } catch (err) {
       console.error("Dashboard load:", err);
@@ -235,12 +246,13 @@ function Dashboard({
     athletes,
     weekWorkouts,
     history: historyWorkouts,
+    races: upcomingRaces,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),
