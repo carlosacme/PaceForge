@@ -28,6 +28,7 @@ import {
   sentKindUserIds,
 } from "../lib/pushCronQuery.js";
 import { runWatchSyncBackfill } from "../lib/watchSyncBackfill.js";
+import { retryPendingRevocations } from "../lib/icuRevoke.js";
 
 const STREAK_KIND = "streak_risk";
 const WEEKLY_KIND = "weekly_summary";
@@ -509,9 +510,17 @@ async function handleWatchSyncBackfill(req, res) {
         debug: { handler: "watch-sync", ...cronRuntimeDebug(), query },
       });
     }
+    let revokeRetry = null;
+    try {
+      revokeRetry = await retryPendingRevocations({ supabase, dry });
+    } catch (revokeErr) {
+      console.error("[watch-sync] revoke", revokeErr?.message || revokeErr);
+      revokeRetry = { ok: false, error: "revoke_retry_failed" };
+    }
     const result = await runWatchSyncBackfill({ supabase, todayYmd: today, dry });
     return writeJson(res, 200, {
       ...result,
+      revokeRetry,
       debug: {
         handler: "watch-sync",
         ...cronRuntimeDebug(),

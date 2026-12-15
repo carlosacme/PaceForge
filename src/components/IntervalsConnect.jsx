@@ -191,11 +191,14 @@ export default function IntervalsConnect({ athleteId, onNotify, refreshNonce = 0
     if (!window.confirm("¿Desconectar intervals.icu? Dejarás de recibir los entrenamientos en el reloj.")) return;
     setBusy(true); setError("");
     try {
-      await call({ action: "disconnect" });
+      const d = await call({ action: "disconnect" });
       await loadStatus();
-      onNotify?.("intervals.icu desconectado");
+      onNotify?.(d?.revoked
+        ? "intervals.icu desconectado"
+        : "Desconectado en RunningApexFlow. Si usabas una API key, bórrala o regenerala en intervals.icu: desde aquí no se puede revocar.");
     } catch (e) {
       setError(userFacingError(e, "No se pudo completar la acción con Intervals."));
+      await loadStatus({ silent: true });
     } finally {
       setBusy(false);
     }
@@ -375,6 +378,16 @@ export default function IntervalsConnect({ athleteId, onNotify, refreshNonce = 0
 
       {loading ? (
         <div style={{ fontSize: ".8em", color: "#94a3b8" }}>Cargando…</div>
+      ) : status?.revocation_pending ? (
+        <>
+          <div style={S.err}>
+            No se pudo revocar el permiso en intervals.icu. La conexión sigue guardada
+            y no se usa para sincronizar. Reintenta para completar la desconexión.
+          </div>
+          <button type="button" onClick={handleDisconnect} disabled={busy} style={S.btnDanger}>
+            {busy ? "Reintentando…" : "Reintentar desconexión"}
+          </button>
+        </>
       ) : status?.connected ? (
         <>
           <div style={S.pillOk}>
