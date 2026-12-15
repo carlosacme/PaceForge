@@ -552,7 +552,7 @@ export default function AuthLanding({
                     }}
                     style={{
                       ...bigBtn,
-                      background: "linear-gradient(135deg,#0f172a,#334155)",
+                      background: "var(--pf-navy)",
                       color: "#fff",
                       boxShadow: "0 8px 24px rgba(15,23,42,.2)",
                     }}
@@ -571,7 +571,7 @@ export default function AuthLanding({
                     }}
                     style={{
                       ...bigBtn,
-                      background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                      background: "var(--pf-primary)",
                       color: "#fff",
                       boxShadow: "0 8px 24px rgba(255,138,61,.25)",
                     }}
@@ -653,7 +653,7 @@ export default function AuthLanding({
                       width: "100%",
                       ...bigBtn,
                       marginBottom: 12,
-                      background: authSubmitting ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                      background: authSubmitting ? "#e2e8f0" : "var(--pf-primary)",
                       color: authSubmitting ? "#334155" : "white",
                       cursor: authSubmitting ? "not-allowed" : "pointer",
                     }}
@@ -815,7 +815,7 @@ export default function AuthLanding({
                     style={{
                       width: "100%",
                       ...bigBtn,
-                      background: authSubmitting ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                      background: authSubmitting ? "#e2e8f0" : "var(--pf-primary)",
                       color: authSubmitting ? "#334155" : "white",
                       cursor: authSubmitting ? "not-allowed" : "pointer",
                     }}
@@ -858,7 +858,7 @@ export default function AuthLanding({
     }
 
     return (
-      <div className="pf-ios-min-svh pf-ios-safe-top" style={{ ...S.root, background: "linear-gradient(165deg,#0d1f38 0%,#12294a 45%,#0d1f38 100%)", minHeight: "100vh" }}>
+      <div className="pf-ios-min-svh pf-ios-safe-top" style={{ ...S.root, background: "var(--pf-navy)", minHeight: "100vh" }}>
         <main className="pf-ios-min-svh" style={{ ...S.page, width: "100%", display: "flex", flexDirection: "column", minHeight: "100vh", background: "transparent" }}>
           <header
             style={{
@@ -920,7 +920,7 @@ export default function AuthLanding({
                 padding: "10px 18px",
                 borderRadius: 10,
                 border: "none",
-                background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                background: "var(--pf-primary)",
                 color: "#fff",
                 fontWeight: 800,
                 fontSize: ".85em",
@@ -965,7 +965,7 @@ export default function AuthLanding({
                   setLandingAuthOpen(true);
                 }}
                 style={{
-                  background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                  background: "var(--pf-primary)",
                   border: "none",
                   borderRadius: 12,
                   padding: "14px 28px",
@@ -1063,7 +1063,7 @@ export default function AuthLanding({
                   border: "1px solid rgba(255,138,61,.35)",
                   borderRadius: 14,
                   padding: "20px 18px",
-                  background: "linear-gradient(145deg,rgba(255,138,61,.14),rgba(18,41,74,.9))",
+                  background: "rgba(255,255,255,.05)",
                   textAlign: "left",
                 }}
               >
@@ -1084,7 +1084,7 @@ export default function AuthLanding({
                   border: "1px solid rgba(23,198,163,.35)",
                   borderRadius: 14,
                   padding: "20px 18px",
-                  background: "linear-gradient(145deg,rgba(23,198,163,.12),rgba(18,41,74,.9))",
+                  background: "rgba(255,255,255,.05)",
                   textAlign: "left",
                 }}
               >

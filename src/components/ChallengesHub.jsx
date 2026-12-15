@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
 import {
   PLATFORM_ADMIN_USER_ID,
@@ -529,7 +530,7 @@ Reglas adicionales:
     <div style={{ ...S.card, marginBottom: 18 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap", marginBottom: 12 }}>
         <div>
-          <div style={{ fontSize: "1.1em", fontWeight: 900, color: "#0f172a" }}>🏆 Retos</div>
+          <div style={{ fontSize: "1.1em", fontWeight: 900, color: "#0f172a" }}><IconLabel icon="trophy" size={20}>Retos</IconLabel></div>
           <div style={{ color: "#64748b", fontSize: ".8em", marginTop: 3 }}>Retos activos de la comunidad</div>
         </div>
         {canCreateChallenge ? (
@@ -538,17 +539,17 @@ Reglas adicionales:
               <button
                 type="button"
                 onClick={() => setShowAiGenerateModal(true)}
-                style={{ background: "linear-gradient(135deg,#0ea5e9,#6366f1)", border: "none", borderRadius: 10, padding: "9px 14px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: "pointer", fontSize: ".78em" }}
+                style={{ background: "var(--pf-navy)", border: "none", borderRadius: 10, padding: "9px 14px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: "pointer", fontSize: ".78em" }}
               >
-                ✨ Generar con IA
+                <IconLabel icon="sparkle">Generar con IA</IconLabel>
               </button>
             ) : null}
             <button
               type="button"
               onClick={() => setShowCreate((v) => !v)}
-              style={{ background: "linear-gradient(135deg,#7c3aed,#a855f7)", border: "none", borderRadius: 10, padding: "9px 14px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: "pointer", fontSize: ".78em" }}
+              style={{ background: "var(--pf-navy)", border: "none", borderRadius: 10, padding: "9px 14px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: "pointer", fontSize: ".78em" }}
             >
-              ➕ Crear reto
+              <IconLabel icon="plus">Crear reto</IconLabel>
             </button>
           </div>
         ) : null}
@@ -557,7 +558,7 @@ Reglas adicionales:
       {isAdmin && showAiGenerateModal ? (
         <div style={{ position: "fixed", inset: 0, zIndex: 10020, background: "rgba(15,23,42,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 560, margin: 0 }}>
-            <div style={{ fontSize: "1.02em", fontWeight: 900, color: "#0f172a", marginBottom: 8 }}>✨ Generar reto con IA</div>
+            <div style={{ fontSize: "1.02em", fontWeight: 900, color: "#0f172a", marginBottom: 8 }}><IconLabel icon="sparkle" size={18}>Generar reto con IA</IconLabel></div>
             <div style={{ color: "#64748b", fontSize: ".82em", marginBottom: 10 }}>
               Describe el contexto del reto y la IA pre-rellenará el formulario de creación.
             </div>
@@ -572,7 +573,7 @@ Reglas adicionales:
               <button type="button" disabled={aiGenerating} onClick={() => setShowAiGenerateModal(false)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "8px 12px", color: "#475569", fontFamily: "inherit", fontWeight: 700, cursor: aiGenerating ? "not-allowed" : "pointer", fontSize: ".78em" }}>
                 Cerrar
               </button>
-              <button type="button" disabled={aiGenerating} onClick={generateChallengeWithAi} style={{ border: "none", background: aiGenerating ? "#cbd5e1" : "linear-gradient(135deg,#0ea5e9,#6366f1)", borderRadius: 8, padding: "8px 12px", color: "#fff", fontFamily: "inherit", fontWeight: 800, cursor: aiGenerating ? "not-allowed" : "pointer", fontSize: ".78em" }}>
+              <button type="button" disabled={aiGenerating} onClick={generateChallengeWithAi} style={{ border: "none", background: aiGenerating ? "#cbd5e1" : "var(--pf-navy)", borderRadius: 8, padding: "8px 12px", color: "#fff", fontFamily: "inherit", fontWeight: 800, cursor: aiGenerating ? "not-allowed" : "pointer", fontSize: ".78em" }}>
                 {aiGenerating ? "Generando…" : "Confirmar"}
               </button>
             </div>
@@ -622,7 +623,7 @@ Reglas adicionales:
                   cursor: "pointer",
                 }}
               >
-                🔄 Reto recurrente{form.is_recurring ? " (activo)" : ""}
+                Reto recurrente{form.is_recurring ? " (activo)" : ""}
               </button>
               {form.is_recurring ? (
                 <div>
@@ -653,7 +654,7 @@ Reglas adicionales:
               type="button"
               disabled={savingCreate}
               onClick={createChallenge}
-              style={{ background: savingCreate ? "#cbd5e1" : "linear-gradient(135deg,#7c3aed,#a855f7)", border: "none", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 700, fontFamily: "inherit", cursor: savingCreate ? "not-allowed" : "pointer", fontSize: ".78em" }}
+              style={{ background: savingCreate ? "#cbd5e1" : "var(--pf-navy)", border: "none", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 700, fontFamily: "inherit", cursor: savingCreate ? "not-allowed" : "pointer", fontSize: ".78em" }}
             >
               {savingCreate ? "Guardando…" : "Guardar reto"}
             </button>
@@ -699,7 +700,7 @@ Reglas adicionales:
                             padding: "3px 9px",
                           }}
                         >
-                          🔄 {String(challenge.recurrence || "").toLowerCase() === "weekly" ? "Semanal" : "Mensual"}
+                          {String(challenge.recurrence || "").toLowerCase() === "weekly" ? "Semanal" : "Mensual"}
                         </span>
                       ) : null}
                     </div>
@@ -758,7 +759,7 @@ Reglas adicionales:
                       width: "100%",
                     }}
                   >
-                    👥 Participantes
+                    <IconLabel icon="users">Participantes</IconLabel>
                   </button>
                   {participants.length === 0 ? (
                     <div style={{ color: "#94a3b8", fontSize: ".78em" }}>Sé el primero en unirte</div>
@@ -853,7 +854,7 @@ Reglas adicionales:
                         {wouldMeetGoal ? (
                           <div
                             style={{
-                              background: "linear-gradient(135deg, rgba(34,197,94,.16), rgba(255,138,61,.18))",
+                              background: "var(--pf-primary-soft)",
                               border: "1px solid rgba(180,83,9,.35)",
                               borderRadius: 8,
                               padding: "8px 12px",
@@ -871,7 +872,7 @@ Reglas adicionales:
                           type="button"
                           disabled={joiningChallengeId === String(challenge.id) || !athleteId || challengeExpired}
                           onClick={() => joinChallenge(challenge.id)}
-                          style={{ background: joiningChallengeId === String(challenge.id) ? "#cbd5e1" : "linear-gradient(135deg,#2563eb,#3b82f6)", border: "none", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: joiningChallengeId === String(challenge.id) || challengeExpired ? "not-allowed" : "pointer", fontSize: ".75em" }}
+                          style={{ background: joiningChallengeId === String(challenge.id) ? "#cbd5e1" : "var(--pf-navy)", border: "none", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 800, fontFamily: "inherit", cursor: joiningChallengeId === String(challenge.id) || challengeExpired ? "not-allowed" : "pointer", fontSize: ".75em" }}
                         >
                           {joiningChallengeId === String(challenge.id) ? "Uniendo…" : challengeExpired ? "Reto finalizado" : "Unirse"}
                         </button>
@@ -886,7 +887,7 @@ Reglas adicionales:
                           disabled={renewingId === String(challenge.id)}
                           onClick={() => renewChallengeForNextPeriod(challenge)}
                           style={{
-                            background: renewingId === String(challenge.id) ? "#e2e8f0" : "linear-gradient(135deg,#ea580c,#f97316)",
+                            background: renewingId === String(challenge.id) ? "#e2e8f0" : "var(--pf-primary)",
                             border: "none",
                             borderRadius: 8,
                             padding: "7px 12px",
@@ -897,7 +898,7 @@ Reglas adicionales:
                             fontSize: ".72em",
                           }}
                         >
-                          {renewingId === String(challenge.id) ? "Renovando…" : "🔄 Renovar"}
+                          {renewingId === String(challenge.id) ? "Renovando…" : "Renovar"}
                         </button>
                       ) : null}
                       <button
@@ -906,7 +907,7 @@ Reglas adicionales:
                         onClick={() => deleteChallenge(challenge.id)}
                         style={{ background: deletingId === String(challenge.id) ? "#e2e8f0" : "#fef2f2", border: "1px solid #fecaca", borderRadius: 8, padding: "7px 10px", color: "#b91c1c", fontWeight: 700, cursor: deletingId === String(challenge.id) ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".72em" }}
                       >
-                        🗑️ Eliminar
+                        <IconLabel icon="trash">Eliminar</IconLabel>
                       </button>
                     </div>
                   ) : null}
@@ -920,7 +921,7 @@ Reglas adicionales:
         <div style={{ position: "fixed", inset: 0, zIndex: 10030, background: "rgba(15,23,42,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 560, margin: 0, maxHeight: "80vh", overflowY: "auto" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, marginBottom: 10 }}>
-              <div style={{ fontSize: "1.02em", fontWeight: 900, color: "#0f172a" }}>👥 Participantes · {participantsModalChallenge.title || "Reto"}</div>
+              <div style={{ fontSize: "1.02em", fontWeight: 900, color: "#0f172a" }}>Participantes · {participantsModalChallenge.title || "Reto"}</div>
               <button type="button" onClick={() => setParticipantsModalChallenge(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", color: "#475569", fontFamily: "inherit", fontWeight: 700, cursor: "pointer", fontSize: ".76em" }}>
                 Cerrar
               </button>
@@ -989,7 +990,7 @@ Reglas adicionales:
                             <div style={{ flex: 1, minWidth: 200, maxWidth: "100%", textAlign: "right" }}>
                               <div
                                 style={{
-                                  fontFamily: "ui-monospace, Consolas, monospace",
+                                  fontVariantNumeric: "tabular-nums",
                                   fontSize: ".72em",
                                   color: "#334155",
                                   fontWeight: 700,

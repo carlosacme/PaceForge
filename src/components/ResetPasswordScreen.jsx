@@ -184,7 +184,7 @@ export default function ResetPasswordScreen({ onDone, onCancel }) {
               padding: "13px 18px",
               borderRadius: 12,
               border: "none",
-              background: busy ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)",
+              background: busy ? "#e2e8f0" : "var(--pf-primary)",
               color: busy ? "#334155" : "#fff",
               fontFamily: "inherit",
               fontWeight: 800,

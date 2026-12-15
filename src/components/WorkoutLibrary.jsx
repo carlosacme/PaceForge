@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Icon from "./shared/Icon";
+import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
 import { isIosApp } from "../lib/platform";
 import { enrichStructureWithPaces, isTestWorkoutTitle, rescaleStructureToVdot, stripTestTimeGoalFromDescription, stripTestTimeGoalsFromStructure } from "../lib/enrichPace";
@@ -1000,7 +1002,7 @@ function WorkoutLibrary({
     padding: "10px 16px",
     borderRadius: 10,
     border: active ? "none" : "1px solid #e2e8f0",
-    background: active ? "linear-gradient(135deg,#6366f1,#818cf8)" : "#fff",
+    background: active ? "var(--pf-navy)" : "#fff",
     color: active ? "#fff" : "#475569",
     fontWeight: 800,
     fontSize: ".82em",
@@ -1026,15 +1028,15 @@ function WorkoutLibrary({
               Mi biblioteca
             </button>
             <button type="button" style={libTabBtn(activeTab === "catalog")} onClick={() => setLibraryTab("catalog")}>
-              🌱 Catálogo
+              Catálogo
             </button>
             {showAdminTabs ? (
               <>
                 <button type="button" style={libTabBtn(activeTab === "global")} onClick={() => setLibraryTab("global")}>
-                  📚 Todos los coaches
+                  Todos los coaches
                 </button>
                 <button type="button" style={libTabBtn(activeTab === "marketplace_plans")} onClick={() => setLibraryTab("marketplace_plans")}>
-                  📋 Planes Marketplace
+                  Planes Marketplace
                 </button>
               </>
             ) : null}
@@ -1096,7 +1098,7 @@ function WorkoutLibrary({
                 fontSize: ".78em",
               }}
             >
-              {fitImporting ? "Leyendo…" : "📂 Importar .fit/.json"}
+              {fitImporting ? "Leyendo…" : <IconLabel icon="upload">Importar .fit/.json</IconLabel>}
             </button>
             {activeTab === "mine" ? (
               <button
@@ -1115,7 +1117,7 @@ function WorkoutLibrary({
                   fontSize: ".78em",
                 }}
               >
-                🔎 Revisar biblioteca
+                <IconLabel icon="search">Revisar biblioteca</IconLabel>
               </button>
             ) : null}
           </div>
@@ -1154,7 +1156,7 @@ function WorkoutLibrary({
                     onClick={() => setFolderFilter(chip.id)}
                     style={{
                       border: on ? "none" : "1px solid #e2e8f0",
-                      background: on ? "linear-gradient(135deg,#6366f1,#818cf8)" : "#fff",
+                      background: on ? "var(--pf-navy)" : "#fff",
                       color: on ? "#fff" : "#475569",
                       borderRadius: 999,
                       padding: "6px 12px",
@@ -1197,7 +1199,7 @@ function WorkoutLibrary({
                           onChange={(e) => setRenameFolderValue(e.target.value)}
                           style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 8px", fontFamily: "inherit", fontSize: "1em" }}
                         />
-                        <button type="button" onClick={() => saveRenameFolder(f)} disabled={folderBusy} style={{ border: "none", background: "#6366f1", color: "#fff", borderRadius: 6, padding: "5px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
+                        <button type="button" onClick={() => saveRenameFolder(f)} disabled={folderBusy} style={{ border: "none", background: "var(--pf-navy)", color: "#fff", borderRadius: 6, padding: "5px 10px", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>
                           Guardar
                         </button>
                         <button type="button" onClick={() => setRenamingFolderId(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 6, padding: "5px 10px", cursor: "pointer", fontFamily: "inherit" }}>
@@ -1288,7 +1290,7 @@ function WorkoutLibrary({
                         fontFamily: "inherit",
                       }}
                     >
-                      👁️ Ver completo
+                      <IconLabel icon="eye">Ver completo</IconLabel>
                     </button>
                     <button
                       type="button"
@@ -1298,7 +1300,7 @@ function WorkoutLibrary({
                         padding: "8px 12px",
                         borderRadius: 8,
                         border: "none",
-                        background: adminMarketplaceCopyingId === p.id ? "#e2e8f0" : "linear-gradient(135deg,#6366f1,#818cf8)",
+                        background: adminMarketplaceCopyingId === p.id ? "#e2e8f0" : "var(--pf-navy)",
                         color: adminMarketplaceCopyingId === p.id ? "#64748b" : "#fff",
                         fontWeight: 800,
                         fontSize: ".78em",
@@ -1306,7 +1308,7 @@ function WorkoutLibrary({
                         fontFamily: "inherit",
                       }}
                     >
-                      {adminMarketplaceCopyingId === p.id ? "Copiando…" : "✏️ Copiar y editar"}
+                      {adminMarketplaceCopyingId === p.id ? "Copiando…" : "Copiar y editar"}
                     </button>
                   </div>
                 </div>
@@ -1372,7 +1374,7 @@ function WorkoutLibrary({
                               padding: "8px 12px",
                               borderRadius: 8,
                               border: "none",
-                              background: globalCopyingId === row.id ? "#e2e8f0" : "linear-gradient(135deg,#6366f1,#818cf8)",
+                              background: globalCopyingId === row.id ? "#e2e8f0" : "var(--pf-navy)",
                               color: globalCopyingId === row.id ? "#64748b" : "#fff",
                               fontWeight: 700,
                               fontSize: ".78em",
@@ -1380,7 +1382,7 @@ function WorkoutLibrary({
                               fontFamily: "inherit",
                             }}
                           >
-                            {globalCopyingId === row.id ? "Copiando…" : "➕ Copiar a mi biblioteca"}
+                            {globalCopyingId === row.id ? "Copiando…" : "Copiar a mi biblioteca"}
                           </button>
                         ) : (
                           <span style={{ fontSize: ".72em", color: "#94a3b8" }}>Ya es tuyo</span>
@@ -1442,7 +1444,7 @@ function WorkoutLibrary({
                             padding: "8px 12px",
                             borderRadius: 8,
                             border: "none",
-                            background: already || catalogCopyingId === row.id ? "#e2e8f0" : "linear-gradient(135deg,#6366f1,#818cf8)",
+                            background: already || catalogCopyingId === row.id ? "#e2e8f0" : "var(--pf-navy)",
                             color: already || catalogCopyingId === row.id ? "#64748b" : "#fff",
                             fontWeight: 700,
                             fontSize: ".78em",
@@ -1450,7 +1452,7 @@ function WorkoutLibrary({
                             fontFamily: "inherit",
                           }}
                         >
-                          {already ? "Ya en tu biblioteca" : catalogCopyingId === row.id ? "Copiando…" : "➕ Copiar a mi biblioteca"}
+                          {already ? "Ya en tu biblioteca" : catalogCopyingId === row.id ? "Copiando…" : "Copiar a mi biblioteca"}
                         </button>
                       </div>
                     );
@@ -1538,7 +1540,7 @@ function WorkoutLibrary({
                   </div>
                   <div style={{ fontSize: ".78em", color: "#64748b", marginBottom: 6 }}>{row.description}</div>
                   <div style={{ fontSize: ".75em", color: "#94a3b8" }}>
-                    📍 {row.total_km} km · ⏱ {row.duration_min} min
+                    <span className="pf-num">{row.total_km} km · {row.duration_min} min</span>
                     {row.created_at && (
                       <span style={{ marginLeft: 10, color: "#475569" }}>
                         · {new Date(row.created_at).toLocaleDateString("es", { dateStyle: "medium" })}
@@ -1565,7 +1567,7 @@ function WorkoutLibrary({
                       onUseWorkout(hydrated[0]);
                     }}
                     style={{
-                      background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+                      background: "var(--pf-primary)",
                       border: "none",
                       borderRadius: 8,
                       padding: "8px 14px",
@@ -1600,7 +1602,7 @@ function WorkoutLibrary({
                       fontSize: ".78em",
                     }}
                   >
-                    📋 Asignar
+                    <IconLabel icon="calendar">Asignar</IconLabel>
                   </button>
                   {canMutateRow(row) ? (
                   <button
@@ -1634,7 +1636,7 @@ function WorkoutLibrary({
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "center", marginBottom: 8 }}>
               <div style={{ fontSize: "1.05em", fontWeight: 900 }}>{libraryMarketplacePlanDetail.title}</div>
               <button type="button" onClick={() => setLibraryMarketplacePlanDetail(null)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: "pointer", fontFamily: "inherit" }}>
-                ✕
+                <Icon name="x" size={16} style={{ margin: "0 auto" }} />
               </button>
             </div>
             <div style={{ color: "#475569", fontSize: ".86em", marginBottom: 10 }}>{libraryMarketplacePlanDetail.description || "Sin descripción."}</div>
@@ -1652,8 +1654,8 @@ function WorkoutLibrary({
         <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 540, margin: 0 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div style={{ fontSize: ".95em", fontWeight: 900, color: "#0f172a" }}>📋 Asignar workout</div>
-              <button type="button" onClick={() => { setAssigningWorkoutRow(null); setAssignTitle(""); }} disabled={assignSaving} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: assignSaving ? "not-allowed" : "pointer", fontFamily: "inherit" }}>✕</button>
+              <div style={{ fontSize: ".95em", fontWeight: 900, color: "#0f172a" }}>Asignar workout</div>
+              <button type="button" onClick={() => { setAssigningWorkoutRow(null); setAssignTitle(""); }} disabled={assignSaving} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: assignSaving ? "not-allowed" : "pointer", fontFamily: "inherit" }}><Icon name="x" size={16} style={{ margin: "0 auto" }} /></button>
             </div>
             <div style={{ fontSize: ".78em", color: "#64748b", marginBottom: 8 }}>
               {assigningWorkoutRow.title}
@@ -1740,7 +1742,7 @@ function WorkoutLibrary({
               <button type="button" onClick={() => { setAssigningWorkoutRow(null); setAssignTitle(""); }} disabled={assignSaving} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "8px 12px", color: "#475569", cursor: assignSaving ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 700 }}>
                 Cancelar
               </button>
-              <button type="button" onClick={() => assignDirectly(assigningWorkoutRow)} disabled={assignSaving || assignVdotLoading} style={{ border: "none", background: assignSaving || assignVdotLoading ? "#cbd5e1" : "linear-gradient(135deg,#e86f28,#ff8a3d)", borderRadius: 8, padding: "8px 12px", color: "#fff", cursor: assignSaving || assignVdotLoading ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 800 }}>
+              <button type="button" onClick={() => assignDirectly(assigningWorkoutRow)} disabled={assignSaving || assignVdotLoading} style={{ border: "none", background: assignSaving || assignVdotLoading ? "#cbd5e1" : "var(--pf-primary)", borderRadius: 8, padding: "8px 12px", color: "#fff", cursor: assignSaving || assignVdotLoading ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 800 }}>
                 {assignSaving ? "Asignando…" : assignVdotLoading ? "Leyendo VDOT…" : "Asignar a seleccionados"}
               </button>
             </div>
@@ -1751,14 +1753,14 @@ function WorkoutLibrary({
         <div style={{ position: "fixed", inset: 0, zIndex: 300, background: "rgba(15,23,42,.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}>
           <div style={{ ...S.card, width: "100%", maxWidth: 560, margin: 0, maxHeight: "90vh", overflowY: "auto" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-              <div style={{ fontSize: ".95em", fontWeight: 900, color: "#0f172a" }}>📋 Asignar seleccionados</div>
+              <div style={{ fontSize: ".95em", fontWeight: 900, color: "#0f172a" }}>Asignar seleccionados</div>
               <button
                 type="button"
                 onClick={() => { setAssigningBatchRows(null); setBatchDatesById({}); setBatchTitlesById({}); }}
                 disabled={assignSaving}
                 style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: assignSaving ? "not-allowed" : "pointer", fontFamily: "inherit" }}
               >
-                ✕
+                <Icon name="x" size={16} style={{ margin: "0 auto" }} />
               </button>
             </div>
             <div style={{ fontSize: ".78em", color: "#64748b", marginBottom: 10 }}>
@@ -1867,7 +1869,7 @@ function WorkoutLibrary({
                 type="button"
                 onClick={assignLibraryBatch}
                 disabled={assignSaving || assignVdotLoading}
-                style={{ border: "none", background: assignSaving || assignVdotLoading ? "#cbd5e1" : "linear-gradient(135deg,#e86f28,#ff8a3d)", borderRadius: 8, padding: "8px 12px", color: "#fff", cursor: assignSaving || assignVdotLoading ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 800 }}
+                style={{ border: "none", background: assignSaving || assignVdotLoading ? "#cbd5e1" : "var(--pf-primary)", borderRadius: 8, padding: "8px 12px", color: "#fff", cursor: assignSaving || assignVdotLoading ? "not-allowed" : "pointer", fontFamily: "inherit", fontWeight: 800 }}
               >
                 {assignSaving ? "Asignando…" : assignVdotLoading ? "Leyendo VDOT…" : "Asignar a seleccionados"}
               </button>
@@ -1900,7 +1902,7 @@ function WorkoutLibrary({
               type="button"
               onClick={openLibraryBatchAssign}
               disabled={librarySelectedIds.length === 0}
-              style={{ border: "none", background: librarySelectedIds.length === 0 ? "#cbd5e1" : "linear-gradient(135deg,#e86f28,#ff8a3d)", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: librarySelectedIds.length === 0 ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em" }}
+              style={{ border: "none", background: librarySelectedIds.length === 0 ? "#cbd5e1" : "var(--pf-primary)", borderRadius: 8, padding: "8px 12px", color: "#fff", fontWeight: 800, cursor: librarySelectedIds.length === 0 ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em" }}
             >
               Asignar seleccionados
             </button>
@@ -1923,7 +1925,7 @@ function WorkoutLibrary({
               <button type="button" onClick={() => setMoveModalOpen(false)} style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "8px 12px", cursor: "pointer", fontFamily: "inherit", fontWeight: 700 }}>
                 Cancelar
               </button>
-              <button type="button" onClick={confirmMoveToFolder} disabled={movingToFolder} style={{ border: "none", background: movingToFolder ? "#cbd5e1" : "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", borderRadius: 8, padding: "8px 12px", fontWeight: 800, cursor: movingToFolder ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
+              <button type="button" onClick={confirmMoveToFolder} disabled={movingToFolder} style={{ border: "none", background: movingToFolder ? "#cbd5e1" : "var(--pf-navy)", color: "#fff", borderRadius: 8, padding: "8px 12px", fontWeight: 800, cursor: movingToFolder ? "not-allowed" : "pointer", fontFamily: "inherit" }}>
                 {movingToFolder ? "Moviendo…" : "Mover"}
               </button>
             </div>
@@ -1941,7 +1943,7 @@ function WorkoutLibrary({
                 disabled={fitImportSaving}
                 style={{ border: "1px solid #e2e8f0", background: "#fff", borderRadius: 8, padding: "6px 10px", cursor: fitImportSaving ? "not-allowed" : "pointer", fontFamily: "inherit" }}
               >
-                ✕
+                <Icon name="x" size={16} style={{ margin: "0 auto" }} />
               </button>
             </div>
             <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12, flexWrap: "wrap" }}>
@@ -2111,7 +2113,7 @@ function WorkoutLibrary({
                                     fontSize: ".9em",
                                   }}
                                 >
-                                  🗑️
+                                  <Icon name="trash" size={16} style={{ margin: "0 auto" }} />
                                 </button>
                               </td>
                             </tr>
@@ -2155,7 +2157,7 @@ function WorkoutLibrary({
                   border: "none",
                   borderRadius: 8,
                   padding: "9px 14px",
-                  background: fitImportSaving ? "#cbd5e1" : "linear-gradient(135deg,#16a34a,#22c55e)",
+                  background: fitImportSaving ? "#cbd5e1" : "var(--pf-success)",
                   color: "#fff",
                   fontWeight: 900,
                   cursor: fitImportSaving ? "not-allowed" : "pointer",
@@ -2163,7 +2165,7 @@ function WorkoutLibrary({
                   fontSize: ".8em",
                 }}
               >
-                {fitImportSaving ? "Importando…" : "✅ Importar todos"}
+                {fitImportSaving ? "Importando…" : "Importar todos"}
               </button>
             </div>
           </div>

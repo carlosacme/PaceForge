@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import Icon from "../shared/Icon";
+import IconLabel from "../shared/IconLabel";
 import { Capacitor } from "@capacitor/core";
 import { supabase } from "../../lib/supabase";
 import { clearFcmToken } from "../../firebase.js";
@@ -119,12 +121,12 @@ export default function AthleteSettingsPanel({
             {avatarUrl ? (
               <img src={avatarUrl} alt="foto" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             ) : (
-              <span>🏃</span>
+              <Icon name="user" size={36} style={{ color: "#94a3b8" }} />
             )}
           </div>
           <div>
-            <label style={{ display: "inline-block", padding: "8px 14px", borderRadius: 8, background: avatarUploading ? "#e2e8f0" : "linear-gradient(135deg,#e86f28,#ff8a3d)", color: avatarUploading ? "#94a3b8" : "#fff", fontWeight: 800, cursor: avatarUploading ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em" }}>
-              {avatarUploading ? "Subiendo..." : "📷 Subir foto"}
+            <label style={{ display: "inline-block", padding: "8px 14px", borderRadius: 8, background: avatarUploading ? "#e2e8f0" : "var(--pf-primary)", color: avatarUploading ? "#94a3b8" : "#fff", fontWeight: 800, cursor: avatarUploading ? "not-allowed" : "pointer", fontFamily: "inherit", fontSize: ".82em" }}>
+              {avatarUploading ? "Subiendo..." : <IconLabel icon="camera" size={15}>Subir foto</IconLabel>}
               <input type="file" accept="image/*" style={{ display: "none" }} disabled={avatarUploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAthleteAvatar(f); }} />
             </label>
             <div style={{ fontSize: ".72em", color: "#94a3b8", marginTop: 6 }}>JPG, PNG o GIF · máx 2MB</div>
