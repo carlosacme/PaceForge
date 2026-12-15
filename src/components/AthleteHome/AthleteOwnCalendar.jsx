@@ -401,6 +401,7 @@ export default function AthleteOwnCalendar({
         registroBlocks={registroBlocks}
         registroComparison={registroComparison}
         onClose={() => setRegistroModal(null)}
+        athleteName={athleteName}
       />
     </>
   );

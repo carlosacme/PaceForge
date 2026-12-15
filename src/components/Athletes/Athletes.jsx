@@ -749,6 +749,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
         registroBlocks={registroBlocks}
         registroComparison={registroComparison}
         onClose={() => setRegistroModal(null)}
+        athleteName={athlete?.name || ""}
         canComment
         onSaveFeedback={saveCoachFeedback}
       />
