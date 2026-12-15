@@ -502,7 +502,7 @@ export default function EvaluationView({ athletes, currentUserId, notify, athlet
                   <div style={{ color: palette.accent, fontSize: ".98em", fontWeight: 900, letterSpacing: ".02em", marginBottom: 8 }}>
                     {p.label || String(p.id || "").toUpperCase()}
                   </div>
-                  <div style={{ color: "#0f172a", fontWeight: 900, fontSize: "1.26em", fontFamily: "monospace" }}>{hhmmss}</div>
+                  <div style={{ color: "#0f172a", fontWeight: 900, fontSize: "1.26em", fontVariantNumeric: "tabular-nums" }}>{hhmmss}</div>
                 </div>
               );
             })}

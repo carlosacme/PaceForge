@@ -37,7 +37,7 @@ export default function KmSemanaBars({ metrics }) {
                 />
               </div>
               <div style={{ fontSize: ".62em", color: "#64748b", textAlign: "center", lineHeight: 1.2 }}>{b.label}</div>
-              <div style={{ fontSize: ".68em", fontWeight: 800, color: "#0f172a", fontFamily: "monospace" }}>{b.km.toFixed(1)} km</div>
+              <div style={{ fontSize: ".68em", fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{b.km.toFixed(1)} km</div>
               <div style={{ fontSize: ".58em", color: "#94a3b8", textAlign: "center" }}>{b.rangeLabel}</div>
             </div>
           );

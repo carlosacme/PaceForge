@@ -99,24 +99,26 @@ export function AthleteHomeProgress({ cardStyle, workouts }) {
   return (
     <div style={{ ...cardStyle, marginBottom: 14, overflow: "visible" }}>
       <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap", alignItems: "center" }}>
-        {[{ id: "week", label: "Semana" }, { id: "month", label: "Mes" }, { id: "year", label: "Año" }].map((t) => (
-          <button key={t.id} type="button" onClick={() => setProgressTab(t.id)} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 12px", background: progressTab === t.id ? "rgba(255,138,61,.14)" : "#fff", fontWeight: progressTab === t.id ? 800 : 600, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em", color: progressTab === t.id ? "#c2410c" : "#64748b" }}>{t.label}</button>
-        ))}
+        <div className="pf-seg" role="group" aria-label="Periodo">
+          {[{ id: "week", label: "Semana" }, { id: "month", label: "Mes" }, { id: "year", label: "Año" }].map((t) => (
+            <button key={t.id} type="button" aria-pressed={progressTab === t.id} onClick={() => setProgressTab(t.id)}>{t.label}</button>
+          ))}
+        </div>
       </div>
-      <div style={{ color: "#64748b", fontSize: ".8em", marginBottom: 12 }}>{progressStats.rangeLabel}</div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-          <span style={{ color: "#64748b", fontSize: ".85em" }}>🏃 Kilometraje real</span>
-          <span style={{ fontSize: "1.35em", fontWeight: 900, color: "#22c55e", fontFamily: "monospace" }}>{formatKm1(progressStats.km)} km</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-          <span style={{ color: "#64748b", fontSize: ".85em" }}>⏱️ Tiempo real</span>
-          <span style={{ fontSize: "1.35em", fontWeight: 900, color: "#22c55e", fontFamily: "monospace" }}>{formatExecutedDuration(progressStats.durationMin)}</span>
-        </div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, flexWrap: "wrap" }}>
-          <span style={{ color: "#64748b", fontSize: ".85em" }}>🗓️ Sesiones realizadas</span>
-          <span style={{ fontSize: "1.35em", fontWeight: 900, color: "#22c55e", fontFamily: "monospace" }}>{formatSessionCount(progressStats.sessions, progressStats.runningPlanned)}</span>
-        </div>
+      <div style={{ color: "#475569", fontSize: ".76em", marginBottom: 10 }}>{progressStats.rangeLabel}</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        {[
+          { label: "Km reales", value: `${formatKm1(progressStats.km)} km`, unit: "" },
+          { label: "Tiempo", value: formatExecutedDuration(progressStats.durationMin), unit: "" },
+          { label: "Sesiones", value: formatSessionCount(progressStats.sessions, progressStats.runningPlanned), unit: "" },
+        ].map((m) => (
+          <div key={m.label} style={{ background: "#f6f7f9", borderRadius: 12, padding: "10px 12px", minWidth: 0 }}>
+            <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>{m.label}</div>
+            <div className="pf-num" style={{ fontSize: "1.2em", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {m.value}{m.unit ? <span style={{ fontSize: ".7em", fontWeight: 700, color: "#475569" }}> {m.unit}</span> : null}
+            </div>
+          </div>
+        ))}
       </div>
       {progressStats.missingDistance > 0 ? (
         <div style={{ marginTop: 10, fontSize: ".75em", color: "#b45309" }}>
@@ -181,7 +183,7 @@ export function AthleteWeeklyStrip({ cardStyle, workouts }) {
 
   return (
     <div style={{ ...cardStyle, marginBottom: 14, maxWidth: "100%", minWidth: 0, overflow: "hidden" }}>
-      <div style={{ fontSize: ".72em", letterSpacing: ".13em", color: "#475569", textTransform: "uppercase", marginBottom: 12 }}>Progreso semanal</div>
+      <div style={{ fontSize: "1em", fontWeight: 800, color: "#0f172a", marginBottom: 12 }}>Progreso semanal</div>
       <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4, maxWidth: "100%", minWidth: 0, WebkitOverflowScrolling: "touch" }}>
         {last4WeeksSummary.map((week, idx) => {
           const isCurrentWeek = idx === 0;
@@ -198,7 +200,7 @@ export function AthleteWeeklyStrip({ cardStyle, workouts }) {
                   <span>Km reales</span><span style={{ fontWeight: 800, color: "#0f172a" }}>{formatKm1(week.kmTotal)}</span>
                 </div>
                 <div style={{ height: 5, background: "#e2e8f0", borderRadius: 999 }}>
-                  <div style={{ height: "100%", width: kmPct + "%", background: "linear-gradient(90deg,#ff8a3d,#f97316)", borderRadius: 999, transition: "width .3s" }} />
+                  <div style={{ height: "100%", width: kmPct + "%", background: "#ea580c", borderRadius: 999, transition: "width .3s" }} />
                 </div>
               </div>
               <div style={{ marginBottom: 8 }}>
@@ -248,14 +250,14 @@ export function AthleteMonthSummary({ cardStyle, workouts }) {
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
           <div style={{ background: "#f8fafc", borderRadius: 10, padding: "12px 14px" }}>
             <div style={{ fontSize: ".68em", color: "#64748b", marginBottom: 4 }}>Km reales</div>
-            <div style={{ fontSize: "1.6em", fontWeight: 900, color: "#0f172a", fontFamily: "monospace" }}>{formatKm1(thisSummary.km)}</div>
+            <div style={{ fontSize: "1.6em", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{formatKm1(thisSummary.km)}</div>
             <div style={{ fontSize: ".7em", color: kmDeltaColor, fontWeight: 700, marginTop: 2 }}>
               {kmDelta >= 0 ? "+" : ""}{formatKm1(kmDelta)} vs mes anterior
             </div>
           </div>
           <div style={{ background: "#f8fafc", borderRadius: 10, padding: "12px 14px" }}>
             <div style={{ fontSize: ".68em", color: "#64748b", marginBottom: 4 }}>Realizados</div>
-            <div style={{ fontSize: "1.6em", fontWeight: 900, color: "#0f172a", fontFamily: "monospace" }}>{formatSessionCount(thisSummary.sessions, thisSummary.runningPlanned)}</div>
+            <div style={{ fontSize: "1.6em", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{formatSessionCount(thisSummary.sessions, thisSummary.runningPlanned)}</div>
             <div style={{ fontSize: ".7em", color: adherenceThis >= 80 ? "#16a34a" : "#ff8a3d", fontWeight: 700, marginTop: 2 }}>
               {adherenceThis}% adherencia
             </div>

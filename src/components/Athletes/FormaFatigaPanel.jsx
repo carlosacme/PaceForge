@@ -41,7 +41,7 @@ export default function FormaFatigaPanel({ workouts, loadingWorkouts }) {
             <div style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 12px", background: "#fafafa", gridColumn: "1 / -1", minWidth: 0 }}>
               <div style={{ fontSize: ".72em", color: "#64748b", fontWeight: 700, marginBottom: 6 }}>Ratio carga aguda / crónica (ACWR)</div>
               <div style={{ display: "flex", alignItems: "baseline", gap: 10, flexWrap: "wrap" }}>
-                <span style={{ fontSize: "1.35em", fontWeight: 900, fontFamily: "monospace", color: coachGarminLoadMetrics.ratioIndicatorColor }}>
+                <span style={{ fontSize: "1.35em", fontWeight: 900, fontVariantNumeric: "tabular-nums", color: coachGarminLoadMetrics.ratioIndicatorColor }}>
                   {coachGarminLoadMetrics.hasRatio ? coachGarminLoadMetrics.ratio.toFixed(2) : "—"}
                 </span>
                 <span style={{ fontSize: ".72em", color: "#64748b" }}>verde = seguro · amarillo = precaución · rojo = sobrecarga</span>
@@ -73,11 +73,11 @@ export default function FormaFatigaPanel({ workouts, loadingWorkouts }) {
             </div>
             <div style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 12px", background: "#fafafa" }}>
               <div style={{ fontSize: ".72em", color: "#64748b", fontWeight: 700, marginBottom: 6 }}>Sesiones / semana (prom.)</div>
-              <div style={{ fontSize: "1.35em", fontWeight: 900, color: "#0f172a", fontFamily: "monospace" }}>{coachGarminLoadMetrics.avgSessionsPerWeek.toFixed(1)}</div>
+              <div style={{ fontSize: "1.35em", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{coachGarminLoadMetrics.avgSessionsPerWeek.toFixed(1)}</div>
             </div>
             <div style={{ border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 12px", background: "#fafafa" }}>
               <div style={{ fontSize: ".72em", color: "#64748b", fontWeight: 700, marginBottom: 6 }}>Tiempo total (4 sem)</div>
-              <div style={{ fontSize: "1.15em", fontWeight: 900, color: "#0f172a", fontFamily: "monospace" }}>{formatDurationMinutesTotal(coachGarminLoadMetrics.totalMin4w)}</div>
+              <div style={{ fontSize: "1.15em", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{formatDurationMinutesTotal(coachGarminLoadMetrics.totalMin4w)}</div>
             </div>
             <div style={{ gridColumn: "1 / -1", border: "1px solid #e2e8f0", borderRadius: 12, padding: "14px 12px", background: "#fafafa" }}>
               <KmSemanaBars metrics={coachGarminLoadMetrics} />
@@ -129,13 +129,13 @@ export default function FormaFatigaPanel({ workouts, loadingWorkouts }) {
                         <td style={{ padding: "8px 10px", color: "#0f172a" }}>
                           {row.label} <span style={{ color: "#64748b", fontSize: ".85em" }}>({row.endYmd})</span>
                         </td>
-                        <td style={{ padding: "8px 10px", color: "#fecaca", fontFamily: "monospace" }}>
+                        <td style={{ padding: "8px 10px", color: "#fecaca", fontVariantNumeric: "tabular-nums" }}>
                           {row.acute != null ? row.acute.toFixed(1) : "—"}
                         </td>
-                        <td style={{ padding: "8px 10px", color: "#bfdbfe", fontFamily: "monospace" }}>
+                        <td style={{ padding: "8px 10px", color: "#bfdbfe", fontVariantNumeric: "tabular-nums" }}>
                           {row.chronic != null ? row.chronic.toFixed(1) : "—"}
                         </td>
-                        <td style={{ padding: "8px 10px", color: "#bbf7d0", fontFamily: "monospace" }}>
+                        <td style={{ padding: "8px 10px", color: "#bbf7d0", fontVariantNumeric: "tabular-nums" }}>
                           {row.forma != null ? row.forma.toFixed(1) : "—"}
                         </td>
                       </tr>

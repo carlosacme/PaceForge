@@ -5,6 +5,7 @@ import { exportAthletePlanToPdf } from "../../lib/exportAthletePlanPdf";
 import WeatherWidget from "../WeatherWidget";
 import PushToWatchButton from "../PushToWatchButton";
 import PlanGeneratorModal from "./PlanGeneratorModal";
+import Icon from "../shared/Icon";
 import StatusBadge from "./StatusBadge";
 import FormaFatigaPanel from "./FormaFatigaPanel";
 import { AthleteListAvatar, DeviceConnectionBadges, UnreadMessagesBadge, WeeklyLoadLine } from "./listBadges";
@@ -526,38 +527,16 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
                   alert(`No se pudo generar el PDF: ${e?.message || e}`);
                 }
               }}
-              style={{
-                background: "#f1f5f9",
-                border: "1px solid #cbd5e1",
-                borderRadius: 8,
-                padding: "8px 14px",
-                color: "#0f172a",
-                fontWeight: 700,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                fontSize: ".8em",
-                whiteSpace: "nowrap",
-              }}
+              className="pf-btn"
             >
-              📄 Exportar PDF
+              <Icon name="file" size={16} /> Exportar PDF
             </button>
             <button
               type="button"
               onClick={() => setPlanGenOpen(true)}
-              style={{
-                background: "#fff7ed",
-                border: "1px solid #fed7aa",
-                borderRadius: 8,
-                padding: "8px 14px",
-                color: "#9a3412",
-                fontWeight: 800,
-                cursor: "pointer",
-                fontFamily: "inherit",
-                fontSize: ".8em",
-                whiteSpace: "nowrap",
-              }}
+              className="pf-btn-soft"
             >
-              🎯 Generar plan
+              <Icon name="target" size={16} /> Generar plan
             </button>
             <PushToWatchButton athleteId={athlete?.id} athleteName={athlete?.name} />
             {planGenOpen ? (
@@ -574,10 +553,9 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 12, marginBottom: 24 }}>
             {[{ label: "Ritmo", value: athlete.pace, icon: "⚡" }, { label: "Km/Semana", value: `${athlete.weekly_km}km`, icon: "📍" }, { label: "Adherencia", value: `${Math.round(athlete.workouts_done/athlete.workouts_total*100)}%`, icon: "✅" }].map((m,i) => (
-              <div key={i} style={{ background: "#f8fafc", borderRadius: 10, padding: "14px 12px", textAlign: "center", border: "1px solid #e2e8f0" }}>
-                <div style={{ fontSize: "1.3em" }}>{m.icon}</div>
-                <div style={{ fontSize: "1.2em", fontWeight: 700, color: "#ff8a3d", fontFamily: "monospace" }}>{m.value}</div>
-                <div style={{ fontSize: ".7em", color: "#64748b" }}>{m.label}</div>
+              <div key={i} style={{ background: "#f6f7f9", borderRadius: 12, padding: "12px 14px" }}>
+                <div style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>{m.label}</div>
+                <div style={{ fontSize: "1.25em", fontWeight: 800, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{m.value}</div>
               </div>
             ))}
           </div>

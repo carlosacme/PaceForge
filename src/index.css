@@ -1,14 +1,109 @@
 :root {
+  /* Paleta única (dic 2026). Los nombres antiguos se conservan. */
   --pf-text: #0f172a;
-  --pf-text-muted: #64748b;
+  --pf-text-2: #334155;
+  --pf-text-muted: #475569;
+  --pf-text-faint: #64748b;
   --pf-bg: #ffffff;
-  --pf-bg-muted: #f8fafc;
+  --pf-bg-muted: #f6f7f9;
+  --pf-surface-2: #f1f5f9;
   --pf-accent: #ff8a3d;
+  --pf-primary: #ea580c;
+  --pf-primary-strong: #c2410c;
+  --pf-primary-soft: #fff7ed;
+  --pf-primary-line: #fed7aa;
+  --pf-navy: #0d1f38;
+  --pf-success: #047857;
+  --pf-success-soft: #ecfdf5;
+  --pf-warning: #b45309;
+  --pf-warning-soft: #fffbeb;
+  --pf-danger: #b91c1c;
+  --pf-danger-soft: #fef2f2;
   --pf-blue: #3b82f6;
-  --pf-border: #e2e8f0;
-  --pf-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --pf-radius: 12px;
+  --pf-border: #e5e7eb;
+  --pf-card-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
+  --pf-radius-sm: 10px;
+  --pf-radius: 14px;
+  --pf-radius-lg: 18px;
   --pf-font: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+}
+
+/* Números alineados (km, ritmos, minutos) sin cambiar de fuente. */
+.pf-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botones comunes: secundario (borde), suave (naranja claro) y principal. */
+.pf-btn,
+.pf-btn-soft,
+.pf-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--pf-radius-sm);
+  font-family: var(--pf-font);
+  font-size: 0.82em;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.pf-btn {
+  background: #fff;
+  border: 1px solid var(--pf-border);
+  color: var(--pf-text);
+}
+.pf-btn:hover { background: var(--pf-bg-muted); }
+.pf-btn-soft {
+  background: var(--pf-primary-soft);
+  border: 1px solid var(--pf-primary-line);
+  color: #9a3412;
+}
+.pf-btn-soft:hover { background: #ffedd5; }
+.pf-btn-primary {
+  background: var(--pf-primary);
+  border: 1px solid var(--pf-primary);
+  color: #fff;
+  font-weight: 800;
+}
+.pf-btn-primary:hover { background: var(--pf-primary-strong); }
+.pf-btn:disabled,
+.pf-btn-soft:disabled,
+.pf-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+/* Control segmentado (Semana / Mes / Año, Semana / Mes del calendario). */
+.pf-seg {
+  display: inline-flex;
+  background: var(--pf-surface-2);
+  border-radius: var(--pf-radius-sm);
+  padding: 3px;
+  gap: 2px;
+}
+.pf-seg button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  font-family: var(--pf-font);
+  font-weight: 700;
+  font-size: 0.78em;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+}
+.pf-seg button[aria-pressed="true"] {
+  background: #fff;
+  color: var(--pf-text);
+  font-weight: 800;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pf-primary);
+  outline-offset: 2px;
 }
 
 * {
