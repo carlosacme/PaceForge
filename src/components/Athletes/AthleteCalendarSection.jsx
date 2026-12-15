@@ -1,6 +1,7 @@
 import React from "react";
 import WorkoutStructureTable from "../shared/WorkoutStructureTable";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
+import { watchSyncStatus } from "../../lib/watchSync";
 import {
   WORKOUT_TYPES,
   WORKOUT_BLOCK_TYPES,
@@ -20,6 +21,7 @@ const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
  */
 export default function AthleteCalendarSection({
   loadingWorkouts,
+  watchConnected = null,
   racesByDate,
   onOpenRaceModal,
   onOpenRaceMenu,
@@ -256,6 +258,9 @@ export default function AthleteCalendarSection({
                     const kmLabel = Number.isFinite(kmNum) && kmNum > 0
                       ? `plan ${Number.isInteger(kmNum) ? kmNum : kmNum.toFixed(1)} km`
                       : "";
+                    // Editado después de enviarse al reloj: marca ámbar para reenviar.
+                    const watchStale = watchConnected === true
+                      && watchSyncStatus(w, { connected: true, todayYmd: formatLocalYMD(new Date()) }) === "stale";
                     return (
                       <button
                         key={w.id}
@@ -273,7 +278,7 @@ export default function AthleteCalendarSection({
                           releaseCalendarDrag();
                         }}
                         onClick={(e) => openCalendarWorkoutMenu(e, w)}
-                        title={`${w.title || "Entreno"}${kmLabel ? ` · ${kmLabel}` : ""}${w.done ? " · Hecho" : " · Pendiente"}`}
+                        title={`${w.title || "Entreno"}${kmLabel ? ` · ${kmLabel}` : ""}${w.done ? " · Hecho" : " · Pendiente"}${watchStale ? " · Editado: reenviar al reloj" : ""}`}
                         style={{
                           border: `1px solid ${w.done ? "rgba(34,197,94,.45)" : `${wt.color}44`}`,
                           borderRadius: 5,
@@ -306,6 +311,9 @@ export default function AthleteCalendarSection({
                             {w.title}
                           </span>
                           {w.done ? <span style={{ flexShrink: 0, fontSize: ".55em", color: "#16a34a", fontWeight: 800 }}>✓</span> : null}
+                          {watchStale ? (
+                            <span title="Editado después de enviarse al reloj: reenviar" aria-label="Por reenviar al reloj" style={{ flexShrink: 0, width: 7, height: 7, borderRadius: 2, background: "#f59e0b" }} />
+                          ) : null}
                         </div>
                         {kmLabel ? (
                           <div style={{ fontSize: ".52em", color: "#64748b", fontWeight: 600, marginTop: 1, paddingLeft: 11, lineHeight: 1.1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
@@ -439,6 +447,7 @@ export default function AthleteCalendarSection({
         <WorkoutDetailSheet
           workout={detailSheetWorkout}
           vdot={athleteVdot || 42.5}
+          watchConnected={watchConnected}
           onClose={closeWorkoutDetailSheet}
           canEditPlan
           onEdit={(w) => {

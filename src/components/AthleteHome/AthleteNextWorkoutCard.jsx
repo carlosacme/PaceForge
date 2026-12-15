@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import IntensityProfile from "../shared/IntensityProfile";
+import WatchStatusBadge from "../shared/WatchStatusBadge";
 import { addDaysYmd, pickNextWorkout } from "../../lib/calendarDates";
 import { getWorkoutDetailGroups } from "../../lib/intervals";
 import { stripTestTimeGoalsFromStructure } from "../../lib/enrichPace";
@@ -21,7 +22,7 @@ function whenLabel(d, todayYmd) {
  * Totales y perfil salen de los pasos (computeWorkoutTotals), igual que
  * el detalle, para que ambos digan lo mismo.
  */
-export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone }) {
+export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const todayYmd = formatLocalYMD(new Date());
   const next = useMemo(() => pickNextWorkout(workouts, todayYmd), [workouts, todayYmd]);
@@ -73,6 +74,9 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
           {meta ? <div style={{ fontSize: ".82em", color: "#cbd5e1", marginTop: 4 }}>{meta}</div> : null}
         </div>
         {totals?.segments?.length > 1 ? <IntensityProfile segments={totals.segments} height={34} dark /> : null}
+        {watchConnected === true ? (
+          <div><WatchStatusBadge workout={w} connected={watchConnected} size="sm" /></div>
+        ) : null}
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" onClick={() => setDetailOpen(true)} style={{ ...btn, background: "#ea580c", color: "#fff" }}>
             Ver pasos
@@ -90,7 +94,7 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
         </div>
       </section>
       {detailOpen ? (
-        <WorkoutDetailSheet workout={w} vdot={vdot} onClose={() => setDetailOpen(false)} stripDescriptionPaces />
+        <WorkoutDetailSheet workout={w} vdot={vdot} onClose={() => setDetailOpen(false)} stripDescriptionPaces watchConnected={watchConnected} />
       ) : null}
     </>
   );

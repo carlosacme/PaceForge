@@ -1,5 +1,7 @@
 import React, { useMemo } from "react";
 import { formatLocalYMD, WORKOUT_TYPES } from "../shared/appShared";
+import WatchStatusBadge from "../shared/WatchStatusBadge";
+import { watchSyncStatus } from "../../lib/watchSync";
 import { workoutExecutedKm } from "../../../lib/executedSummaries.js";
 
 const DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -29,7 +31,7 @@ const fmtKm = (n) => (Number.isInteger(n) ? n : n.toFixed(1));
  * fila con el título completo, km y estado, más una barra de volumen diario.
  * Tocar un entreno abre el mismo menú que la vista mes (onOpenWorkout).
  */
-export default function AthleteWeekView({ weekStart, workoutsByDate, onOpenWorkout, onPrev, onNext, onToday }) {
+export default function AthleteWeekView({ weekStart, workoutsByDate, onOpenWorkout, onPrev, onNext, onToday, watchConnected = null }) {
   const todayYmd = formatLocalYMD(new Date());
   const days = useMemo(() => Array.from({ length: 7 }, (_, i) => {
     const d = new Date(weekStart.getFullYear(), weekStart.getMonth(), weekStart.getDate() + i);
@@ -122,7 +124,13 @@ export default function AthleteWeekView({ weekStart, workoutsByDate, onOpenWorko
                         <span style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                           <span style={{ fontSize: ".62em", fontWeight: 800, letterSpacing: ".05em", padding: "2px 8px", borderRadius: 999, background: tone.bg, color: tone.fg, textTransform: "uppercase" }}>{typeLabel}</span>
                           {km ? <span style={{ fontSize: ".72em", color: "#475569", fontWeight: 600 }}>{fmtKm(Math.round(km * 10) / 10)} km{w.done && Number(workoutExecutedKm(w)) > 0 ? " reales" : ""}</span> : null}
-                          <span style={{ marginLeft: "auto", fontSize: ".7em", fontWeight: 800, color: w.done ? "#15803d" : "#64748b" }}>{w.done ? "✓ Hecho" : "Pendiente"}</span>
+                          <span style={{ marginLeft: "auto", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                            {!w.done && watchConnected === true && watchSyncStatus(w, { connected: true, todayYmd }) ? (
+                              <WatchStatusBadge workout={w} connected={watchConnected} size="sm" />
+                            ) : (
+                              <span style={{ fontSize: ".7em", fontWeight: 800, color: w.done ? "#15803d" : "#64748b" }}>{w.done ? "✓ Hecho" : "Pendiente"}</span>
+                            )}
+                          </span>
                         </span>
                         <span style={{ fontWeight: 800, fontSize: ".86em", color: "#0f172a", lineHeight: 1.3, wordBreak: "break-word" }}>{w.title || "Entreno"}</span>
                       </button>
