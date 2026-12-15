@@ -1,4 +1,5 @@
 import React, { Suspense, useState, useEffect } from "react";
+import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import { ICON_NAMES } from "../lib/iconPaths";
 import AdminPanel from "./Admin";
@@ -276,7 +277,7 @@ export default function CoachChrome({
           ) : null}
           {loadingAthletes ? (
             <div style={S.page}>
-              <h1 style={S.pageTitle}>Cargando atletas...</h1>
+              <SkeletonList count={4} label="Cargando atletas…" />
             </div>
           ) : (
             <>
@@ -312,7 +313,7 @@ export default function CoachChrome({
                     <button type="button" onClick={() => selectAthletesTab("retos")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "challenges" ? "rgba(168,85,247,.12)" : "#fff", color: view === "challenges" ? "#7e22ce" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>🏆 Retos</button>
                   </div>
                   {view === "athletes" && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando atletas…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando atletas…" style={{ padding: 16 }} />}>
                       <Athletes
                         athletes={athletes}
                         selected={selectedAthlete}
@@ -335,12 +336,12 @@ export default function CoachChrome({
                     </Suspense>
                   )}
                   {view === "evaluation" && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando evaluación…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando evaluación…" style={{ padding: 16 }} />}>
                       <EvaluationView athletes={athletes} currentUserId={session?.user?.id ?? null} notify={notify} />
                     </Suspense>
                   )}
                   {view === "challenges" && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando retos…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando retos…" style={{ padding: 16 }} />}>
                       <ChallengesHub
                         profileRole={profile?.role ?? ""}
                         currentUserId={sessionUserId || null}
@@ -355,7 +356,7 @@ export default function CoachChrome({
                 </>
               )}
               {view === "settings" && (
-                <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando ajustes…</div>}>
+                <Suspense fallback={<SkeletonList label="Cargando ajustes…" style={{ padding: 16 }} />}>
                   <CoachSettings
                     coachUserId={session?.user?.id ?? null}
                     sessionEmail={session?.user?.email ?? ""}
@@ -382,7 +383,7 @@ export default function CoachChrome({
                     <button type="button" onClick={() => selectTrainingTab("carrera_gpx")} style={{ border: "1px solid #e2e8f0", borderRadius: 8, padding: "8px 10px", background: view === "carrera_gpx" ? "rgba(220,38,38,.12)" : "#fff", color: view === "carrera_gpx" ? "#b91c1c" : "#334155", fontWeight: 800, cursor: "pointer", fontFamily: "inherit" }}>⛰ Carrera GPX</button>
                   </div>
                   {(view === "plan12" || view === "training") && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando plan…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando plan…" style={{ padding: 16 }} />}>
                       <Plan2Weeks
                         athletes={athletes}
                         notify={notify}
@@ -395,7 +396,7 @@ export default function CoachChrome({
                     </Suspense>
                   )}
                   {view === "builder" && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando generador…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando generador…" style={{ padding: 16 }} />}>
                       <Builder
                         athletes={athletes}
                         aiPrompt={aiPrompt}
@@ -415,7 +416,7 @@ export default function CoachChrome({
                     </Suspense>
                   )}
                   {view === "carrera_gpx" && (
-                    <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando GPX…</div>}>
+                    <Suspense fallback={<SkeletonList label="Cargando GPX…" style={{ padding: 16 }} />}>
                       <GpxRacePlan
                         athletes={athletes}
                         coachUserId={session?.user?.id ?? null}
@@ -429,7 +430,7 @@ export default function CoachChrome({
               )}
               {keep("library") && (
                 <div style={keepViewStyle(view === "library")}>
-                  <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando biblioteca…</div>}>
+                  <Suspense fallback={<SkeletonList label="Cargando biblioteca…" style={{ padding: 16 }} />}>
                     <WorkoutLibrary
                       coachUserId={sessionUserId || null}
                       libraryRefresh={libraryRefresh}
@@ -457,7 +458,7 @@ export default function CoachChrome({
               )}
               {keep("marketplace") && (
                 <div style={keepViewStyle(view === "marketplace")}>
-                  <Suspense fallback={<div style={{ padding: 24, color: "#64748b" }}>Cargando marketplace…</div>}>
+                  <Suspense fallback={<SkeletonList label="Cargando marketplace…" style={{ padding: 16 }} />}>
                     <MarketplaceHub
                       profileRole={profile?.role ?? ""}
                       currentUserId={sessionUserId || null}

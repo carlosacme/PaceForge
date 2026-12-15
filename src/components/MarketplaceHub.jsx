@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import EmptyState from "./shared/EmptyState";
+import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
@@ -468,7 +470,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
       {isCoach ? (
         <div style={{ ...S.card, marginBottom: 14 }}>
           <div style={{ fontSize: ".72em", letterSpacing: ".12em", textTransform: "uppercase", color: "#64748b", marginBottom: 8 }}>Mis planes publicados</div>
-          {coachOwnPlans.length === 0 ? <div style={{ color: "#94a3b8", fontSize: ".85em" }}>Aún no has publicado planes.</div> : (
+          {coachOwnPlans.length === 0 ? <EmptyState compact icon="store" title="Aún no has publicado planes" text="Publica un plan y gana el 80 % de cada venta." /> : (
             <div style={{ display: "grid", gap: 10 }}>
               {coachOwnPlans.map((p) => {
                 const sales = Number(salesByPlanId[String(p.id)] || 0);
@@ -568,7 +570,7 @@ function MarketplaceHub({ profileRole, currentUserId, coachUserId = null, notify
         </div>
       ) : null}
 
-      {loadingPlans ? <div style={{ color: "#64748b" }}>Cargando planes…</div> : plansVisible.length === 0 ? <div style={{ color: "#94a3b8" }}>No hay planes disponibles por ahora.</div> : (
+      {loadingPlans ? <SkeletonList count={3} label="Cargando planes…" /> : plansVisible.length === 0 ? <EmptyState icon="store" title="No hay planes publicados todavía" text="Los planes que publiquen los coaches aparecerán aquí, listos para cargar a tu calendario." /> : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(240px,1fr))", gap: 12 }}>
           {plansVisible.map((p) => {
             const rating = Number(ratingsByPlanId[String(p.id)] || 0);

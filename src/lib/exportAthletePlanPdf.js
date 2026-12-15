@@ -1,4 +1,3 @@
-import { jsPDF } from "jspdf";
 import {
   BRAND_NAME,
   WORKOUT_TYPES,
@@ -38,7 +37,9 @@ const sanitizePdfFilenamePart = (s) => {
 };
 
 /** Plan del atleta: mes calendario actual, footer en todas las páginas. */
-export const exportAthletePlanToPdf = ({ athlete, workouts, coachDisplayName }) => {
+/** jsPDF (~700 KB con sus dependencias) se carga solo al exportar. */
+export const exportAthletePlanToPdf = async ({ athlete, workouts, coachDisplayName }) => {
+  const { jsPDF } = await import("jspdf");
   const { start, end, label: monthLabel } = getCurrentMonthYmdRange();
   const monthWorkouts = workouts
     .filter((w) => w.scheduled_date >= start && w.scheduled_date <= end)

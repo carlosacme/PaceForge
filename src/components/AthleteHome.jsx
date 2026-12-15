@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef } from "react";
+import { SkeletonList } from "./shared/Skeleton";
 import { supabase } from "../lib/supabase";
 import { IOS_FEATURE_UNAVAILABLE, isIosApp, soloAthleteIosLocked } from "../lib/platform";
 import IosNoAccessScreen from "./IosNoAccessScreen";
@@ -854,11 +855,13 @@ export default function AthleteHome({ profile }) {
         </div>
       ) : null}
       <AthleteNextWorkoutCard
+        hideEmpty={athleteNeedsCoachLink || athleteNotRegistered}
         workouts={workouts}
         vdot={athleteHomeVdot}
         onOpenBriefing={workoutOverlays.openBriefing}
         onToggleDone={workoutRpe.toggleDone}
         watchConnected={watchConnected}
+        loading={loading}
       />
       <WeatherWidget />
 {(() => {
@@ -927,20 +930,20 @@ export default function AthleteHome({ profile }) {
             </div>
 
             {athleteActiveTab === "marketplace" && !iosApp ? (
-              <Suspense fallback={<div>Cargando...</div>}>
+              <Suspense fallback={<SkeletonList label="Cargando…" style={{ padding: 16 }} />}>
                 <MarketplaceHub profileRole="athlete" currentUserId={profile?.user_id ?? null} coachUserId={null} notify={notifyCallback} styles={styles} />
               </Suspense>
             ) : null}
 
             {athleteActiveTab === "challenges" ? (
-              <Suspense fallback={<div style={{ padding: 20 }}>Cargando retos...</div>}>
+              <Suspense fallback={<SkeletonList label="Cargando retos..." style={{ padding: 16 }} />}>
                 <ChallengesHub profileRole="athlete" currentUserId={profile?.user_id ?? null} athleteId={athleteInfo?.id ?? null} athleteCoachId={athleteInfo?.coach_id ?? null} isAthlete coachAthletes={EMPTY_ARRAY} workouts={workouts} notify={notifyCallback} styles={styles} normalizeWorkoutRow={normalizeWorkoutRowStable} />
               </Suspense>
             ) : null}
 
             {athleteActiveTab === "eval" ? (
               hasPremiumAccess ? (
-                <Suspense fallback={<div style={{ padding: 20, color: "#64748b" }}>Cargando evaluación…</div>}>
+                <Suspense fallback={<SkeletonList label="Cargando evaluación…" style={{ padding: 16 }} />}>
                   {!hasPremiumAccess && athleteEvaluations.length === 0 ? (
                 <div style={{ padding: "10px 14px", borderRadius: 10, background: "rgba(255,138,61,.1)", border: "1px solid rgba(255,138,61,.3)", marginBottom: 14, fontSize: ".82em", color: "#b45309", fontWeight: 600 }}>
                   Tienes 1 evaluacion VDOT gratuita. Para evaluaciones ilimitadas, conecta un coach o activa Premium.

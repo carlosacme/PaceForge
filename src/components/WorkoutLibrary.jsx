@@ -1,4 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import EmptyState from "./shared/EmptyState";
+import { SkeletonList } from "./shared/Skeleton";
 import Icon from "./shared/Icon";
 import IconLabel from "./shared/IconLabel";
 import { supabase } from "../lib/supabase";
@@ -1237,7 +1239,7 @@ function WorkoutLibrary({
         <div style={{ color: "#64748b", fontSize: ".9em" }}>Inicia sesión para ver tu biblioteca.</div>
       ) : activeTab === "marketplace_plans" && showAdminTabs ? (
         marketplacePlansAdminLoading ? (
-          <div style={{ color: "#64748b", fontSize: ".9em" }}>Cargando planes del marketplace…</div>
+          <SkeletonList count={3} label="Cargando planes del marketplace…" />
         ) : marketplacePlansForAdmin.length === 0 ? (
           <div style={{ ...S.card, color: "#64748b", fontSize: ".9em" }}>No hay planes en marketplace.</div>
         ) : (
@@ -1318,7 +1320,7 @@ function WorkoutLibrary({
         )
       ) : activeTab === "global" && showAdminTabs ? (
         globalLoading ? (
-          <div style={{ color: "#64748b", fontSize: ".9em" }}>Cargando todos los coaches…</div>
+          <SkeletonList count={3} label="Cargando todos los coaches…" />
         ) : globalRows.length === 0 ? (
           <div style={{ ...S.card, color: "#64748b", fontSize: ".9em" }}>No hay workouts en bibliotecas.</div>
         ) : (
@@ -1397,9 +1399,9 @@ function WorkoutLibrary({
         )
       ) : activeTab === "catalog" ? (
         catalogLoading ? (
-          <div style={{ color: "#64748b", fontSize: ".9em" }}>Cargando catálogo…</div>
+          <SkeletonList count={3} label="Cargando catálogo…" />
         ) : catalogRows.length === 0 ? (
-          <div style={{ ...S.card, color: "#64748b", fontSize: ".9em" }}>Aún no hay entrenos semilla en el catálogo.</div>
+          <EmptyState compact icon="book" title="El catálogo está vacío" text="Aquí aparecerán los entrenos base de la plataforma." />
         ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {catalogGrouped.categories.map((cat) => (
@@ -1463,13 +1465,17 @@ function WorkoutLibrary({
           </div>
         )
       ) : loading ? (
-        <div style={{ color: "#64748b", fontSize: ".9em" }}>Cargando biblioteca…</div>
+        <SkeletonList count={3} label="Cargando biblioteca…" />
       ) : filtered.length === 0 ? (
-        <div style={{ ...S.card, color: "#64748b", fontSize: ".9em" }}>
-          {items.length === 0
-            ? "Aún no hay workouts guardados. Genera uno en «Crear Workout» y pulsa «Guardar en Biblioteca»."
-            : "Ningún resultado para tu búsqueda."}
-        </div>
+        items.length === 0 ? (
+          <EmptyState
+            icon="book"
+            title="Tu biblioteca está vacía"
+            text="Guarda entrenos desde «Crear Workout» con «Guardar en Biblioteca», o importa tus archivos .fit para reutilizarlos y asignarlos."
+          />
+        ) : (
+          <EmptyState compact icon="search" title="Sin resultados" text="Prueba con otro nombre o tipo, o cambia de carpeta." />
+        )
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12, paddingBottom: libraryMultiSelect ? 88 : 0 }}>
           {filtered.map((row) => {

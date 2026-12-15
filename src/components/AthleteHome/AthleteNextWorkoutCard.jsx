@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from "react";
+import EmptyState from "../shared/EmptyState";
+import { SkeletonCard } from "../shared/Skeleton";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import IntensityProfile from "../shared/IntensityProfile";
 import WatchStatusBadge from "../shared/WatchStatusBadge";
@@ -22,7 +24,7 @@ function whenLabel(d, todayYmd) {
  * Totales y perfil salen de los pasos (computeWorkoutTotals), igual que
  * el detalle, para que ambos digan lo mismo.
  */
-export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null }) {
+export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null, loading = false, hideEmpty = false }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const todayYmd = formatLocalYMD(new Date());
   const next = useMemo(() => pickNextWorkout(workouts, todayYmd), [workouts, todayYmd]);
@@ -34,7 +36,19 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
     return computeWorkoutTotals(groups);
   }, [next, vdot]);
 
-  if (!next) return null;
+  if (!next) {
+    if (hideEmpty) return null;
+    if (loading) return <SkeletonCard lines={2} style={{ marginBottom: 14 }} />;
+    return (
+      <EmptyState
+        compact
+        icon="calendar"
+        title="No tienes entrenos programados"
+        text="Cuando tu coach te asigne el plan lo verás aquí, y la noche anterior te llegará el aviso del entreno."
+        style={{ marginBottom: 14 }}
+      />
+    );
+  }
   const { w, d } = next;
   const isToday = d === todayYmd;
   const typeLabel = WORKOUT_TYPES.find((t) => t.id === w.type)?.label || "";

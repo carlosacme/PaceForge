@@ -3,15 +3,28 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
 import InstallPwaBanner from "./components/InstallPwaBanner";
-import posthog from "posthog-js";
 import { startNativeBuildUpdateWatcher } from "./lib/nativeBuildUpdate";
 import { applyIosDocumentShell } from "./lib/platform";
 import { posthogInitOptions } from "./lib/posthogPrivacy";
 
 applyIosDocumentShell();
 
+/**
+ * Analítica (posthog, ~190 KB) fuera del paquete inicial: se descarga cuando la
+ * app ya pintó, para que la primera pantalla abra antes en celulares lentos.
+ */
 if (typeof window !== "undefined" && import.meta.env.VITE_POSTHOG_KEY) {
-  posthog.init(import.meta.env.VITE_POSTHOG_KEY, posthogInitOptions());
+  const initAnalytics = () => {
+    import("posthog-js")
+      .then(({ default: posthog }) => posthog.init(import.meta.env.VITE_POSTHOG_KEY, posthogInitOptions()))
+      .catch(() => {
+        /* sin analítica no pasa nada */
+      });
+  };
+  const schedule = () =>
+    "requestIdleCallback" in window ? window.requestIdleCallback(initAnalytics, { timeout: 4000 }) : setTimeout(initAnalytics, 1500);
+  if (document.readyState === "complete") schedule();
+  else window.addEventListener("load", schedule, { once: true });
 }
 
 /**
@@ -82,7 +95,7 @@ function UpdateAvailableBanner() {
             padding: "10px 16px",
             borderRadius: 8,
             border: "none",
-            background: "linear-gradient(135deg,#e86f28,#ff8a3d)",
+            background: "#ea580c",
             color: "white",
             fontWeight: 800,
             fontSize: ".8rem",
