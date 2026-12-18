@@ -43,7 +43,7 @@ export function zoneForPace(paceS, edges) {
  */
 export function paceSegments(coords, dist, time, { vdot, segM = 100 } = {}) {
   const n = Math.min(coords?.length || 0, dist?.length || 0, time?.length || 0);
-  if (n < 2) return coords?.length ? [{ positions: coords, paceS: null, zone: 1, color: ZONE_COLORS[1].color }] : [];
+  if (n < 2) return coords?.length ? [{ positions: coords, fromIdx: 0, toIdx: coords.length - 1, paceS: null, zone: 1, color: ZONE_COLORS[1].color }] : [];
   const edges = zoneEdges(vdot);
   const raw = [];
   let start = 0;
@@ -69,13 +69,16 @@ export function paceSegments(coords, dist, time, { vdot, segM = 100 } = {}) {
       const t = (rel.slow - s.paceS) / (rel.slow - rel.fast); // 0 lento … 1 rápido
       zone = Math.max(0, Math.min(4, Math.round(t * 4)));
     }
-    return { positions: coords.slice(s.from, s.to + 1), paceS: s.paceS, zone, color: ZONE_COLORS[zone].color };
+    return { positions: coords.slice(s.from, s.to + 1), fromIdx: s.from, toIdx: s.to, paceS: s.paceS, zone, color: ZONE_COLORS[zone].color };
   });
   // Une tramos vecinos del mismo color: menos capas en el mapa.
   const merged = [];
   for (const s of segs) {
     const last = merged[merged.length - 1];
-    if (last && last.zone === s.zone) last.positions = last.positions.concat(s.positions.slice(1));
+    if (last && last.zone === s.zone) {
+      last.positions = last.positions.concat(s.positions.slice(1));
+      last.toIdx = s.toIdx;
+    }
     else merged.push({ ...s });
   }
   return merged;
@@ -132,4 +135,80 @@ export function decimateIndices(n, max) {
   const out = [];
   for (let k = 0; k < max; k += 1) out.push(Math.round(k * step));
   return [...new Set(out)];
+}
+
+/* ---------- Repetición animada ---------- */
+
+/**
+ * Posición de la animación para un avance 0..1. Con tiempos, avanza según el
+ * tiempo real del entreno (se ve dónde fue más rápido); sin ellos, por puntos.
+ * @returns {{idx: number, point: [number, number], km: number|null, elapsedS: number|null, paceS: number|null}}
+ */
+export function replayAt({ coords, dist, time }, progress) {
+  const n = coords?.length || 0;
+  if (!n) return null;
+  const p = Math.max(0, Math.min(1, progress));
+  const hasT = Array.isArray(time) && time.length === n && time[n - 1] > time[0];
+  let idx;
+  let frac = 0;
+  if (hasT) {
+    const target = time[0] + p * (time[n - 1] - time[0]);
+    let lo = 0;
+    let hi = n - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (time[mid] <= target) lo = mid; else hi = mid - 1;
+    }
+    idx = lo;
+    const span = idx < n - 1 ? time[idx + 1] - time[idx] : 0;
+    frac = span > 0 ? (target - time[idx]) / span : 0;
+  } else {
+    const f = p * (n - 1);
+    idx = Math.floor(f);
+    frac = f - idx;
+  }
+  const a = coords[idx];
+  const b = coords[Math.min(n - 1, idx + 1)];
+  const point = [a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac];
+  const hasD = Array.isArray(dist) && dist.length === n;
+  const km = hasD ? (dist[idx] + ((dist[Math.min(n - 1, idx + 1)] - dist[idx]) * frac)) / 1000 : null;
+  const elapsedS = hasT ? time[idx] - time[0] + (time[Math.min(n - 1, idx + 1)] - time[idx]) * frac : null;
+  // Ritmo de los últimos ~200 m.
+  let paceS = null;
+  if (hasD && hasT) {
+    let j = idx;
+    while (j > 0 && dist[idx] - dist[j] < 200) j -= 1;
+    const dd = dist[idx] - dist[j];
+    const dt = time[idx] - time[j];
+    if (dd > 30 && dt > 0) paceS = (dt / dd) * 1000;
+  }
+  return { idx, point, km, elapsedS, paceS };
+}
+
+/** Tramos visibles hasta idx (el último cortado y terminado en `point`). */
+export function segmentsUpTo(segments, idx, point) {
+  const out = [];
+  for (const s of segments || []) {
+    const from = s.fromIdx ?? 0;
+    const to = s.toIdx ?? from + s.positions.length - 1;
+    if (from > idx) break;
+    if (to <= idx) {
+      out.push(s);
+      continue;
+    }
+    const cut = s.positions.slice(0, idx - from + 1);
+    if (point) cut.push(point);
+    out.push({ ...s, positions: cut });
+    break;
+  }
+  return out;
+}
+
+export function fmtClock(secs) {
+  if (!(secs >= 0)) return "—";
+  const s = Math.round(secs);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${ss}` : `${m}:${ss}`;
 }

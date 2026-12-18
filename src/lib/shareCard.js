@@ -171,10 +171,15 @@ export function drawShareCard(canvas, data, { athleteName = "" } = {}) {
 export async function shareOrDownload(canvas, fileName) {
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
   if (!blob) return "error";
-  const file = typeof File !== "undefined" ? new File([blob], fileName, { type: "image/png" }) : null;
+  return shareBlobOrDownload(blob, fileName);
+}
+
+/** Comparte un archivo (Web Share) o lo descarga si el equipo no puede. */
+export async function shareBlobOrDownload(blob, fileName, title = "Mi entreno") {
+  const file = typeof File !== "undefined" ? new File([blob], fileName, { type: blob.type || "image/png" }) : null;
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
-      await navigator.share({ files: [file], title: "Mi entreno" });
+      await navigator.share({ files: [file], title });
       return "shared";
     }
   } catch (e) {
