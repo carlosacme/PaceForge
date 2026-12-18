@@ -1,0 +1,114 @@
+/* Mapa del recorrido (registro del entreno) */
+.pf-route { margin-bottom: 12px; }
+.pf-route-map {
+  position: relative;
+  height: clamp(300px, 52vh, 520px);
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #e8eef3;
+  margin-bottom: 10px;
+}
+.pf-route-map.is-full {
+  position: fixed;
+  inset: 0;
+  height: 100dvh;
+  border-radius: 0;
+  border: 0;
+  margin: 0;
+  z-index: 10080;
+}
+/* Fondo más neutro para que el trazo de colores resalte */
+.pf-route-tiles { filter: saturate(0.35) brightness(1.04) contrast(0.95); }
+.pf-route-map.is-dark .pf-route-tiles { filter: invert(0.92) hue-rotate(180deg) saturate(0.3) brightness(0.95); }
+.pf-route-map .leaflet-control-attribution { font-size: 10px; background: rgba(255, 255, 255, 0.75); }
+.pf-route-map .leaflet-control-zoom a { width: 34px; height: 34px; line-height: 34px; }
+.pf-route-fs {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  font: 800 0.8rem/1 inherit;
+  font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.15);
+}
+.pf-route-map.is-full .pf-route-fs { top: calc(12px + env(safe-area-inset-top)); }
+.pf-route-loading { border: 0; }
+.pf-km-icon span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  border: 2px solid #0f172a;
+  font: 800 10px/1 system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.pf-route-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pf-route-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.74em;
+  font-weight: 700;
+}
+.pf-route-chip i { width: 14px; height: 5px; border-radius: 3px; display: inline-block; }
+.pf-route-chip i.dot { width: 10px; height: 10px; border-radius: 999px; border: 2px solid #fff; box-shadow: 0 0 0 1px #cbd5e1; }
+.pf-route-chip i.dot.start { background: #16a34a; }
+.pf-route-chip i.dot.end { background: #0f172a; }
+.pf-route-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.pf-route-stats .k { font-size: 0.66em; color: #64748b; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.pf-route-stats .v { font-size: 0.95em; color: #0f172a; font-weight: 800; margin-top: 2px; }
+.pf-route-splits { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; }
+.pf-route-splits-title { font-size: 0.72em; font-weight: 800; color: #64748b; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+.pf-split { display: grid; grid-template-columns: 34px 1fr 56px; align-items: center; gap: 10px; padding: 4px 0; font-size: 0.84em; }
+.pf-split .km { color: #64748b; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pf-split .bar { height: 10px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+.pf-split .bar i { display: block; height: 100%; background: #0ea5e9; border-radius: 999px; }
+.pf-split .pace { text-align: right; font-weight: 800; color: #0f172a; font-variant-numeric: tabular-nums; }
+.pf-split.is-best .bar i { background: #f97316; }
+.pf-split.is-best .pace { color: #ea580c; }
+.pf-route-msg {
+  font-size: 0.84em;
+  color: #92400e;
+  padding: 12px 14px;
+  background: #fffbeb;
+  border-radius: 10px;
+  border: 1px solid #fde68a;
+  line-height: 1.45;
+}
+.pf-route-error { color: #b91c1c; background: #fef2f2; border-color: #fecaca; }
+.pf-route-link { border: 0; background: none; color: inherit; font: inherit; font-weight: 800; text-decoration: underline; cursor: pointer; padding: 0; }
+
+html.pf-dark .pf-route-map { border-color: #334155; background: #1e293b; }
+html.pf-dark .pf-route-chip { background: #1e293b; color: #cbd5e1; }
+html.pf-dark .pf-route-stats, html.pf-dark .pf-route-splits { background: #0f172a; border-color: #334155; }
+html.pf-dark .pf-route-stats .v, html.pf-dark .pf-split .pace { color: #f1f5f9; }
+html.pf-dark .pf-split .bar { background: #1e293b; }
+html.pf-dark .pf-route-fs { background: rgba(15, 23, 42, 0.92); color: #f1f5f9; border-color: #334155; }

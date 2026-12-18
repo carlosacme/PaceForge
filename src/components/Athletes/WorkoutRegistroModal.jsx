@@ -179,7 +179,7 @@ export default function WorkoutRegistroModal({
     <div style={{ fontSize: ".92em" }}>
       {w.actual_synced_at ? (
         <React.Suspense fallback={<div style={{ marginBottom: 8, color: "#94a3b8", fontSize: ".85em" }}>Cargando mapa…</div>}>
-          <WorkoutRouteMap workout={w} />
+          <WorkoutRouteMap workout={w} vdot={athleteVdot} />
         </React.Suspense>
       ) : null}
       <div style={{ marginTop: 6 }}>
