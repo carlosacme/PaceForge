@@ -34,6 +34,7 @@ import { runIcuKeepalive } from "../lib/icuKeepalive.js";
 import { recordCronRun, cronHealthProblems, healthEmail, runBackup, opsAlertEmail } from "../lib/opsHealth.js";
 import { sendEmailViaResend } from "../lib/emailSender.js";
 import { RACE_EVE_KIND, raceEveCopy } from "../lib/raceCheck.js";
+import { runMonthlySummary } from "../lib/runMonthlySummary.js";
 import { athleteAdherence, coachWeeklyCopy, COACH_WEEKLY_KIND, COACH_WEEKLY_TYPE } from "../lib/teamAdherence.js";
 import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
 
@@ -759,6 +760,14 @@ async function handleHealth(req, res) {
   return res.status(sent.ok ? 200 : 500).json({ ok: sent.ok, problems, emailed: sent.ok });
 }
 
+/** Día 1, 9 a. m.: resumen del mes anterior (atletas y coaches). */
+async function handleMonthlySummary(req, res) {
+  const { supabase, error: cfgError } = adminClient();
+  if (!supabase) return res.status(500).json({ error: cfgError });
+  const result = await runMonthlySummary({ supabase, todayYmd: cronDate(req), dry: isDryRun(req) });
+  return res.status(200).json({ ok: true, ...result });
+}
+
 const CRON_ACTIONS = {
   remind: handleDailyReminders,
   "weekly-summary": handleWeeklySummary,
@@ -766,6 +775,7 @@ const CRON_ACTIONS = {
   "watch-sync": handleWatchSyncBackfill,
   backup: handleBackup,
   health: handleHealth,
+  "monthly-summary": handleMonthlySummary,
 };
 
 /**
