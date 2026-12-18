@@ -330,6 +330,10 @@ html.pf-dark .pf-zones-head, html.pf-dark .pf-zones-verdict { color: #f1f5f9; }
 .pf-intake-cta span { font-size: .8em; color: #c2410c; }
 html.pf-dark .pf-intake { background: #0f172a; border-color: #334155; color: #e2e8f0; }
 
+.pf-coach-notes textarea { width: 100%; box-sizing: border-box; margin-top: 10px; border-radius: 10px; border: 1px solid #cbd5e1; padding: 10px; font-family: inherit; font-size: .95em; resize: vertical; background: #fffdf5; color: #0f172a; }
+.pf-coach-notes .st { font-size: .76em; color: #64748b; margin-top: 4px; min-height: 1em; }
+html.pf-dark .pf-coach-notes textarea { background: #1e293b; border-color: #334155; color: #f1f5f9; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
