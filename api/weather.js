@@ -1,4 +1,5 @@
 import { requireUser, jsonError } from "../lib/apiAuth.js";
+import { heatAdjustment } from "../src/lib/heatAdjust.js";
 
 // Distancia entre dos coordenadas en km (Haversine)
 function distanceKm(lat1, lon1, lat2, lon2) {
@@ -115,7 +116,29 @@ export default async function handler(req, res) {
       console.warn("[weather] reverse geocoding falló:", e.message);
     }
 
+    // Pronóstico cada 3 h (próximas ~30 h) para el ajuste de ritmo por calor
+    // y la mejor hora para correr. Best effort: si falla, sigue sin él.
+    let forecast = [];
+    try {
+      const fUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${latNum}&lon=${lonNum}&units=metric&cnt=10&appid=${apiKey}`;
+      const fRes = await fetch(fUrl);
+      if (fRes.ok) {
+        const f = await fRes.json();
+        forecast = (f.list || []).map((it) => ({
+          time: new Date(it.dt * 1000).toISOString(),
+          temp: Math.round(it.main?.temp * 10) / 10,
+          humidity: it.main?.humidity,
+          feelsLike: Math.round(it.main?.feels_like),
+        }));
+      }
+    } catch (e) {
+      console.warn("[weather] forecast falló:", e.message);
+    }
+    const heat = heatAdjustment(data.main.temp, humidity);
+
     return res.status(200).json({
+      forecast,
+      heat,
       // Devolvemos las coordenadas consultadas, NO el data.name de OpenWeather
       // (en zonas como Bahía Málaga/Pacífico devuelve una localidad lejana).
       lat: latNum,

@@ -256,6 +256,26 @@ html.pf-dark .pf-icon-danger:hover { background: #3a1a1f; border-color: #6b2a33;
 .pf-year-recap-cta .t { font-weight: 900; font-size: 1.02em; }
 .pf-year-recap-cta .s { font-size: 0.8em; color: rgba(255, 255, 255, 0.75); }
 
+/* Ajuste de ritmo por calor (inicio del atleta) */
+.pf-heat { border: 1px solid; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.pf-heat-title { font-weight: 900; font-size: .95em; }
+.pf-heat-sub { font-size: .78em; opacity: .9; margin-top: 2px; }
+.pf-heat-warn { margin-top: 8px; font-size: .82em; font-weight: 700; }
+.pf-heat-paces { margin-top: 10px; background: rgba(255,255,255,.65); border-radius: 10px; padding: 8px 10px; }
+.pf-heat-paces .k { font-size: .7em; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; opacity: .8; margin-bottom: 4px; }
+.pf-heat-paces .row { display: flex; align-items: center; gap: 8px; font-size: .86em; font-variant-numeric: tabular-nums; color: #0f172a; }
+.pf-heat-paces .z { min-width: 22px; font-weight: 800; color: #64748b; }
+.pf-heat-paces .old { color: #94a3b8; text-decoration: line-through; }
+.pf-heat-paces .note { font-size: .74em; margin-top: 6px; color: #475569; }
+.pf-heat-best { margin-top: 10px; font-size: .84em; }
+.pf-heat-strip { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
+.pf-heat-strip > div { flex: 0 0 auto; min-width: 42px; display: grid; justify-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; background: rgba(255,255,255,.6); font-size: .72em; color: #334155; }
+.pf-heat-strip > div.is-best { outline: 2px solid currentColor; }
+.pf-heat-strip i { width: 10px; height: 10px; border-radius: 999px; display: block; }
+.pf-heat-strip .p { font-weight: 800; }
+html.pf-dark .pf-heat-paces, html.pf-dark .pf-heat-strip > div { background: rgba(15,23,42,.5); color: #e2e8f0; }
+html.pf-dark .pf-heat-paces .row { color: #f1f5f9; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {

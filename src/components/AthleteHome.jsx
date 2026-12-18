@@ -12,6 +12,7 @@ import { AthleteHomeProgress, AthleteWeeklyStrip, AthleteMonthSummary } from "./
 import WelcomeTour from "./shared/WelcomeTour";
 import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
+import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
@@ -166,7 +167,7 @@ export default function AthleteHome({ profile }) {
   const [pushInviteDismissed, setPushInviteDismissed] = useState(() =>
     typeof localStorage !== "undefined" && localStorage.getItem("raf_push_invite_dismissed") === "1",
   );
-  const { weather, getWorkoutWeatherNote } = useWeather();
+  const { weather, geo: weatherGeo, getWorkoutWeatherNote } = useWeather();
   const [intervalsConnected, setIntervalsConnected] = useState(false);
   const [intervalsRefreshNonce, setIntervalsRefreshNonce] = useState(0);
   const [findCoachCodeInput, setFindCoachCodeInput] = useState("");
@@ -894,6 +895,17 @@ export default function AthleteHome({ profile }) {
       />
       <WeatherWidget />
 {(() => {
+        // Próximo entreno pendiente de hoy o mañana: ajuste de ritmo por calor.
+        const t0 = formatLocalYMD(new Date());
+        const t1 = formatLocalYMD(new Date(Date.now() + 86400000));
+        const next = workouts
+          .filter((w) => !w.done && (w.scheduled_date === t0 || w.scheduled_date === t1) && !["rest", "strength"].includes(w.type))
+          .sort((a, b) => a.scheduled_date.localeCompare(b.scheduled_date))[0];
+        if (!next || !weather?.heat) return null;
+        return <HeatPaceCard weather={weather} approximate={weatherGeo?.approximate} workout={next} />;
+      })()}
+{(() => {
+        if (weather?.heat && !weatherGeo?.approximate) return null; // la tarjeta de calor ya lo cubre
         const weatherNote = getWorkoutWeatherNote();
         const todayYmd2 = formatLocalYMD(new Date());
         const hasTodayWorkout = workouts.some((w) => w.scheduled_date === todayYmd2 && !w.done);
