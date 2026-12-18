@@ -9,6 +9,8 @@ import PlanGeneratorModal from "./PlanGeneratorModal";
 import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
 import LightenWeekModal from "./LightenWeekModal";
+import YearRecapModal from "../shared/YearRecapModal";
+import { recapYearFor } from "../../lib/yearRecap";
 import { loadFindings, loadAlert } from "../../../lib/coachHealthAlerts.js";
 import { useVdotSuggestion } from "./useVdotSuggestion";
 import { watchConnectionHealth } from "../../lib/watchHealth";
@@ -58,6 +60,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [planGenOpen, setPlanGenOpen] = useState(false);
   const [copyWeekOpen, setCopyWeekOpen] = useState(false);
   const [lightenOpen, setLightenOpen] = useState(false);
+  const [recapOpen, setRecapOpen] = useState(false);
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -591,6 +594,14 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             <button type="button" onClick={() => setLightenOpen(true)} className="pf-btn">
               <Icon name="refresh" size={16} /> Aliviar semana
             </button>
+            {recapYearFor() ? (
+              <button type="button" onClick={() => setRecapOpen(true)} className="pf-btn">
+                <Icon name="sparkle" size={16} /> Resumen {recapYearFor()}
+              </button>
+            ) : null}
+            {recapOpen ? (
+              <YearRecapModal athleteId={athlete.id} athleteName={athlete.name} year={recapYearFor()} onClose={() => setRecapOpen(false)} />
+            ) : null}
             {lightenOpen ? (
               <LightenWeekModal
                 athlete={athlete}

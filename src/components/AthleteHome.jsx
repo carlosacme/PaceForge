@@ -18,6 +18,8 @@ import { useWatchConnected } from "../hooks/useWatchConnected";
 import WatchHealthBanner from "./shared/WatchHealthBanner";
 import { watchConnectionHealth } from "../lib/watchHealth";
 import { claimRecentPersonalBest, personalBestText } from "../lib/personalBests";
+import { recapYearFor } from "../lib/yearRecap";
+import YearRecapModal from "./shared/YearRecapModal";
 import { celebrate } from "../lib/celebrate";
 import AthletePaymentsView from "./AthleteHome/AthletePaymentsView";
 import { useAthleteSideChat } from "./AthleteHome/useAthleteSideChat";
@@ -719,6 +721,7 @@ export default function AthleteHome({ profile }) {
   });
 
   const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
+  const [recapOpen, setRecapOpen] = useState(false);
 
   // Mejor marca reciente (datos del reloj): se celebra una vez por dispositivo.
   useEffect(() => {
@@ -865,6 +868,15 @@ export default function AthleteHome({ profile }) {
             Si acabas de registrarte, recarga la app en unos segundos. Si sigue igual, escríbenos y lo resolvemos.
           </div>
         </div>
+      ) : null}
+      {recapYearFor() && athleteInfo?.id ? (
+        <button type="button" className="pf-year-recap-cta" onClick={() => setRecapOpen(true)}>
+          <span className="t">Tu {recapYearFor()} corriendo</span>
+          <span className="s">Km, mejores marcas y tu mejor mes · para compartir</span>
+        </button>
+      ) : null}
+      {recapOpen ? (
+        <YearRecapModal athleteId={athleteInfo.id} athleteName={athleteName} year={recapYearFor()} onClose={() => setRecapOpen(false)} />
       ) : null}
       {watchConnected === true && !loading ? (
         <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="athlete" />
