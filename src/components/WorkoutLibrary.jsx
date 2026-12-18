@@ -1,3 +1,4 @@
+import AthleteGroupChips from "./shared/AthleteGroupChips";
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import EmptyState from "./shared/EmptyState";
 import { SkeletonList } from "./shared/Skeleton";
@@ -1688,6 +1689,7 @@ function WorkoutLibrary({
                 Deseleccionar todos
               </button>
             </div>
+            <AthleteGroupChips athletes={athletes} selectedIds={assignSelectedAthleteIds} onSelect={setAssignSelectedAthleteIds} />
             <div style={{ fontSize: ".72em", color: "#64748b", marginBottom: 6, lineHeight: 1.45 }}>
               Los ritmos de la biblioteca están escritos a VDOT {PLAN_CALIBRATION_VDOT}. Al asignar se recalculan al
               VDOT de cada atleta más un delta de progresión, que puedes ajustar.
@@ -1780,6 +1782,7 @@ function WorkoutLibrary({
                 Deseleccionar todos
               </button>
             </div>
+            <AthleteGroupChips athletes={athletes} selectedIds={assignSelectedAthleteIds} onSelect={setAssignSelectedAthleteIds} />
             <div style={{ fontSize: ".72em", color: "#64748b", marginBottom: 6, lineHeight: 1.45 }}>
               Los ritmos de la biblioteca están escritos a VDOT {PLAN_CALIBRATION_VDOT}. Al asignar se recalculan al
               VDOT de cada atleta más un delta de progresión, que puedes ajustar. El delta vale para todo el lote.
