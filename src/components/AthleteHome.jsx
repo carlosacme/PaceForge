@@ -14,6 +14,7 @@ import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import NotFeelingModal from "./AthleteHome/NotFeelingModal";
+import IntakeModal from "./AthleteHome/IntakeModal";
 import ReadinessCard from "./shared/ReadinessCard";
 import IntensityDistribution from "./shared/IntensityDistribution";
 import { fetchReadiness } from "../lib/readinessClient";
@@ -729,6 +730,15 @@ export default function AthleteHome({ profile }) {
   const [recapOpen, setRecapOpen] = useState(false);
   const [notFeelingOpen, setNotFeelingOpen] = useState(false);
   const [readiness, setReadiness] = useState(null);
+  const [intakeState, setIntakeState] = useState("unknown"); // unknown | missing | done
+  const [intakeOpen, setIntakeOpen] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!athleteInfo?.id || !athleteInfo?.coach_id) return undefined;
+    supabase.from("athlete_intake").select("athlete_id").eq("athlete_id", athleteInfo.id).maybeSingle()
+      .then(({ data, error }) => { if (!cancelled && !error) setIntakeState(data ? "done" : "missing"); }, () => {});
+    return () => { cancelled = true; };
+  }, [athleteInfo?.id, athleteInfo?.coach_id]);
   useEffect(() => {
     let cancelled = false;
     if (watchConnected !== true || !athleteInfo?.id) return undefined;
@@ -881,6 +891,15 @@ export default function AthleteHome({ profile }) {
             Si acabas de registrarte, recarga la app en unos segundos. Si sigue igual, escríbenos y lo resolvemos.
           </div>
         </div>
+      ) : null}
+      {intakeState === "missing" ? (
+        <button type="button" className="pf-intake-cta" onClick={() => setIntakeOpen(true)}>
+          <b>📝 Completa tu ficha de ingreso</b>
+          <span>2 minutos: objetivo, disponibilidad y lesiones. Tu coach la usa para tu plan.</span>
+        </button>
+      ) : null}
+      {intakeOpen ? (
+        <IntakeModal athleteId={athleteInfo.id} notify={notifyCallback} onClose={() => setIntakeOpen(false)} onSaved={() => setIntakeState("done")} />
       ) : null}
       {recapYearFor() && athleteInfo?.id ? (
         <button type="button" className="pf-year-recap-cta" onClick={() => setRecapOpen(true)}>

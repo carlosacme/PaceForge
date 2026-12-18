@@ -12,6 +12,7 @@ import LightenWeekModal from "./LightenWeekModal";
 import AdjustPlanModal from "./AdjustPlanModal";
 import ReadinessCard from "../shared/ReadinessCard";
 import IntensityDistribution from "../shared/IntensityDistribution";
+import IntakeSummary from "./IntakeSummary";
 import { fetchReadiness } from "../../lib/readinessClient";
 import { requestSummary } from "../../lib/adjustPlan";
 import YearRecapModal from "../shared/YearRecapModal";
@@ -782,6 +783,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             readiness={readiness}
             hasQualityToday={workouts.some((w) => String(w.scheduled_date).slice(0, 10) === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
           />
+          <IntakeSummary athleteId={athlete?.id} />
           <IntensityDistribution athleteId={athlete?.id} enabled={watchOn} />
           {adjustReq ? (
             <div className="pf-adjust-req">
