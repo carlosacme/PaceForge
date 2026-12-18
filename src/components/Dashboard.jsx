@@ -190,7 +190,7 @@ function Dashboard({
           .from("races")
           .select("id, athlete_id, name, date, distance, priority")
           .in("coach_id", allCoachIds)
-          .gt("date", todayYmd)
+          .gte("date", formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 3)))
           .lte("date", formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21)));
         if (isAuthLockContentionError(rErr)) throw rErr;
         setUpcomingRaces(rErr ? null : (rData || []));
