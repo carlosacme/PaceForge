@@ -14,6 +14,8 @@ import ReadinessCard from "../shared/ReadinessCard";
 import IntensityDistribution from "../shared/IntensityDistribution";
 import IntakeSummary from "./IntakeSummary";
 import CoachPrivateNotes from "./CoachPrivateNotes";
+import RecoveryModal from "./RecoveryModal";
+import { racesNeedingRecovery } from "../../lib/postRaceRecovery";
 import { fetchReadiness } from "../../lib/readinessClient";
 import { requestSummary } from "../../lib/adjustPlan";
 import YearRecapModal from "../shared/YearRecapModal";
@@ -70,6 +72,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [recapOpen, setRecapOpen] = useState(false);
   const [adjustReq, setAdjustReq] = useState(null); // pedido pendiente del atleta
   const [adjustOpen, setAdjustOpen] = useState(false);
+  const [recoveryRace, setRecoveryRace] = useState(null);
 
   // "No me siento al 100 %": pedido pendiente del atleta abierto.
   useEffect(() => {
@@ -780,6 +783,32 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          {(() => {
+            const pending = racesNeedingRecovery({ races: athleteRaces.races || [], workouts, todayYmd: formatLocalYMD(new Date()) })[0];
+            if (!pending) return null;
+            return (
+              <div className="pf-adjust-req" style={{ background: "#f0fdf4", borderColor: "#86efac" }}>
+                <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                  <div style={{ fontWeight: 900, fontSize: ".95em", color: "#0f172a" }}>🏁 Terminó {pending.name}</div>
+                  <div style={{ fontSize: ".82em", color: "#475569" }}>¿Cargar su recuperación post-carrera? Días de descanso y rodajes suaves que crecen.</div>
+                </div>
+                <button type="button" className="pf-btn-primary" onClick={() => setRecoveryRace(pending)}>Ver propuesta</button>
+              </div>
+            );
+          })()}
+          {recoveryRace ? (
+            <RecoveryModal
+              athlete={athlete}
+              race={recoveryRace}
+              workouts={workouts}
+              vdot={athleteVdot}
+              coachId={coachId}
+              watchConnected={calendarSectionProps.watchConnected === true}
+              notify={notify}
+              onClose={() => setRecoveryRace(null)}
+              onApplied={() => refreshWorkouts(athlete.id, { silent: true })}
+            />
+          ) : null}
           <ReadinessCard
             readiness={readiness}
             hasQualityToday={workouts.some((w) => String(w.scheduled_date).slice(0, 10) === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
