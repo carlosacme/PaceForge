@@ -56,6 +56,7 @@ import {
 import { rescaleStructureToVdot, stripTestTimeGoalsFromStructure } from "../src/lib/enrichPace.js";
 import { workoutWatchSig } from "../src/lib/watchSync.js";
 import { readStructure } from "../src/lib/workoutStructure.js";
+import { parseIcuStreams } from "../lib/icuStreams.js";
 import { resolveTargetVdotAfterTest } from "../src/lib/vdot.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -947,7 +948,8 @@ async function actionActivityIntervals(res, athleteId, activityId) {
 
 /**
  * Coordenadas GPS de una actividad (bajo demanda, no se guardan en workouts).
- * streams?types=latlng → data = latitudes, data2 = longitudes.
+ * streams latlng + distance + time (alineados, ≤ 2000 puntos) para colorear
+ * el recorrido por ritmo y sacar los parciales por km.
  */
 async function actionActivityMap(res, athleteId, workoutId) {
   if (!workoutId) return jsonError(res, 400, "Falta 'workout_id'");
@@ -974,46 +976,12 @@ async function actionActivityMap(res, athleteId, workoutId) {
 
   const r = await icuFetch(
     conn,
-    `/activity/${encodeURIComponent(w.intervals_activity_id)}/streams?types=latlng`
+    `/activity/${encodeURIComponent(w.intervals_activity_id)}/streams?types=latlng,distance,time`
   );
   if (!r.ok) {
     return jsonError(res, 502, `intervals.icu no respondio (${r.status})`);
   }
-
-  // La API puede devolver un array de streams o un objeto mapa por tipo.
-  let stream = null;
-  if (Array.isArray(r.data)) {
-    stream = r.data.find((s) => String(s?.type || "").toLowerCase() === "latlng") || r.data[0];
-  } else if (r.data && typeof r.data === "object") {
-    stream = r.data.latlng || r.data;
-  }
-
-  const lats = Array.isArray(stream?.data) ? stream.data : null;
-  const lngs = Array.isArray(stream?.data2) ? stream.data2 : null;
-
-  // Fallback: data ya viene como [[lat,lng], ...]
-  let coords = [];
-  if (lats && lngs && lats.length && lngs.length) {
-    const n = Math.min(lats.length, lngs.length);
-    for (let i = 0; i < n; i += 1) {
-      const lat = Number(lats[i]);
-      const lng = Number(lngs[i]);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180) {
-        // Filtrar (0,0) típico de indoor / GPS perdido
-        if (lat === 0 && lng === 0) continue;
-        coords.push([lat, lng]);
-      }
-    }
-  } else if (Array.isArray(lats) && lats.length && Array.isArray(lats[0])) {
-    for (const pt of lats) {
-      if (!Array.isArray(pt) || pt.length < 2) continue;
-      const lat = Number(pt[0]);
-      const lng = Number(pt[1]);
-      if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
-        coords.push([lat, lng]);
-      }
-    }
-  }
+  const { coords, dist, time } = parseIcuStreams(r.data, { maxPoints: 2000 });
 
   if (!coords.length) {
     return res.status(200).json({
@@ -1028,6 +996,8 @@ async function actionActivityMap(res, athleteId, workoutId) {
   return res.status(200).json({
     ok: true,
     coords,
+    dist,
+    time,
     count: coords.length,
     activity_id: w.intervals_activity_id,
   });
