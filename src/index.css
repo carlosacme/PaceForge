@@ -317,6 +317,19 @@ html.pf-dark .pf-ready .flags { color: #cbd5e1; }
 html.pf-dark .pf-zones { background: #0f172a; border-color: #334155; }
 html.pf-dark .pf-zones-head, html.pf-dark .pf-zones-verdict { color: #f1f5f9; }
 
+/* Ficha de ingreso */
+.pf-intake { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: .86em; color: #0f172a; background: #fff; }
+.pf-intake.is-pending { background: #f8fafc; color: #475569; }
+.pf-intake summary { cursor: pointer; font-weight: 800; }
+.pf-intake summary span { font-weight: 500; color: #64748b; font-size: .92em; }
+.pf-intake dl { display: grid; grid-template-columns: minmax(110px, 30%) 1fr; gap: 6px 12px; margin: 10px 0 2px; }
+.pf-intake dt { color: #64748b; font-weight: 700; }
+.pf-intake dd { margin: 0; white-space: pre-wrap; }
+.pf-intake-cta { display: grid; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; border: 1px solid #fdba74; background: #fff7ed; cursor: pointer; font-family: inherit; color: #9a3412; }
+.pf-intake-cta b { font-size: .95em; }
+.pf-intake-cta span { font-size: .8em; color: #c2410c; }
+html.pf-dark .pf-intake { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
