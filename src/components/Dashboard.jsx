@@ -85,6 +85,7 @@ function Dashboard({
   const [weekWorkouts, setWeekWorkouts] = useState([]);
   const [historyWorkouts, setHistoryWorkouts] = useState(null);
   const [upcomingRaces, setUpcomingRaces] = useState(null);
+  const [adjustRequests, setAdjustRequests] = useState([]);
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -181,6 +182,14 @@ function Dashboard({
           .lte("date", formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 21)));
         if (isAuthLockContentionError(rErr)) throw rErr;
         setUpcomingRaces(rErr ? null : (rData || []));
+
+        // Pedidos "no me siento al 100 %" pendientes (tabla nueva: best effort).
+        // RLS ya limita a los atletas de este coach.
+        const { data: aqData } = await supabase
+          .from("athlete_adjust_requests")
+          .select("id, athlete_id, reason, days, note, created_at")
+          .eq("status", "pending");
+        setAdjustRequests(aqData || []);
       });
     } catch (err) {
       console.error("Dashboard load:", err);
@@ -247,12 +256,13 @@ function Dashboard({
     weekWorkouts,
     history: historyWorkouts,
     races: upcomingRaces,
+    adjustRequests,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),

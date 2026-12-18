@@ -13,6 +13,7 @@ import WelcomeTour from "./shared/WelcomeTour";
 import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
+import NotFeelingModal from "./AthleteHome/NotFeelingModal";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
@@ -723,6 +724,7 @@ export default function AthleteHome({ profile }) {
 
   const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [notFeelingOpen, setNotFeelingOpen] = useState(false);
 
   // Mejor marca reciente (datos del reloj): se celebra una vez por dispositivo.
   useEffect(() => {
@@ -893,6 +895,20 @@ export default function AthleteHome({ profile }) {
         syncingWatch={syncingWatch}
         loading={loading}
       />
+      {athleteInfo?.id && athleteInfo?.coach_id && !athleteNeedsCoachLink ? (
+        <button type="button" className="pf-notfeeling-btn" onClick={() => setNotFeelingOpen(true)}>
+          🤒 No me siento al 100 %
+        </button>
+      ) : null}
+      {notFeelingOpen ? (
+        <NotFeelingModal
+          athleteId={athleteInfo.id}
+          coachId={athleteInfo.coach_id}
+          athleteName={athleteName}
+          notify={notifyCallback}
+          onClose={() => setNotFeelingOpen(false)}
+        />
+      ) : null}
       <WeatherWidget />
 {(() => {
         // Próximo entreno pendiente de hoy o mañana: ajuste de ritmo por calor.
