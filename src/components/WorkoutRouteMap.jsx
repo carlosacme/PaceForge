@@ -3,17 +3,19 @@ import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "../lib/supabase";
-import { ZONE_COLORS, kmMarks, kmSplits, paceSegments } from "../lib/routeMap";
+import { ZONE_COLORS, kmMarks, kmSplits, paceSegments, replayAt, segmentsUpTo, fmtClock } from "../lib/routeMap";
+import { canRecordVideo, recordRouteVideo } from "../lib/routeVideo";
+import { shareBlobOrDownload } from "../lib/shareCard";
 import Icon from "./shared/Icon";
 import "./WorkoutRouteMap.css";
 
 /** Cache en memoria de sesión: workoutId → { coords, dist, time, reason?, message? } */
 const routeCache = new Map();
 
-function FitBounds({ coords, fullscreen }) {
+function FitBounds({ coords, fullscreen, enabled = true }) {
   const map = useMap();
   useEffect(() => {
-    if (!coords?.length) return undefined;
+    if (!coords?.length || !enabled) return undefined;
     // El contenedor cambia de tamaño al entrar/salir de pantalla completa.
     const t = setTimeout(() => {
       map.invalidateSize();
@@ -21,9 +23,31 @@ function FitBounds({ coords, fullscreen }) {
       if (bounds.isValid()) map.fitBounds(bounds, { padding: [24, 24], maxZoom: 17 });
     }, 60);
     return () => clearTimeout(t);
-  }, [map, coords, fullscreen]);
+  }, [map, coords, fullscreen, enabled]);
   return null;
 }
+
+/** Durante la repetición, la cámara sigue al punto. */
+function FollowPoint({ point, active }) {
+  const map = useMap();
+  const zoomed = useRef(false);
+  useEffect(() => {
+    if (!active || !point) {
+      zoomed.current = false;
+      return;
+    }
+    if (!zoomed.current) {
+      map.setView(point, Math.max(map.getZoom(), 16), { animate: false });
+      zoomed.current = true;
+    } else {
+      map.panTo(point, { animate: false });
+    }
+  }, [map, point, active]);
+  return null;
+}
+
+/** Duración de la repetición completa a velocidad 1×. */
+const REPLAY_BASE_S = 40;
 
 const kmIcon = (km) => L.divIcon({
   className: "pf-km-icon",
@@ -47,7 +71,7 @@ const isDark = () => typeof document !== "undefined" && document.documentElement
  * ritmo (según el VDOT), inicio/fin, marcas de km, pantalla completa y
  * parciales por km. Pide los datos bajo demanda (action activity-map).
  */
-export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true }) {
+export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true, athleteName = "" }) {
   const w = workout;
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,6 +79,10 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true 
   const [payload, setPayload] = useState(null);
   const [fullscreen, setFullscreen] = useState(false);
   const abortRef = useRef(0);
+  const [replay, setReplay] = useState({ active: false, playing: false, progress: 0 });
+  const [speed, setSpeed] = useState(2);
+  const [video, setVideo] = useState({ busy: false, pct: 0, msg: "" });
+  const rafRef = useRef(0);
 
   const canRequest = Boolean(w?.id && w?.athlete_id && w?.intervals_activity_id);
   const coords = useMemo(() => payload?.coords || [], [payload]);
@@ -75,6 +103,70 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true 
     const full = splits.filter((s) => s.paceS);
     return full.length ? Math.max(...full.map((s) => s.paceS)) : null;
   }, [splits]);
+
+  const at = useMemo(
+    () => (replay.active && coords.length ? replayAt({ coords, dist, time }, replay.progress) : null),
+    [replay.active, replay.progress, coords, dist, time],
+  );
+  const visibleSegments = useMemo(
+    () => (at ? segmentsUpTo(segments, at.idx, at.point) : segments),
+    [at, segments],
+  );
+
+  // Bucle de animación: avanza el progreso según la velocidad elegida.
+  useEffect(() => {
+    if (!replay.playing) return undefined;
+    let last = performance.now();
+    const step = (now) => {
+      const dt = (now - last) / 1000;
+      last = now;
+      setReplay((r) => {
+        if (!r.playing) return r;
+        const progress = Math.min(1, r.progress + (dt * speed) / REPLAY_BASE_S);
+        return progress >= 1 ? { ...r, progress: 1, playing: false } : { ...r, progress };
+      });
+      rafRef.current = requestAnimationFrame(step);
+    };
+    rafRef.current = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(rafRef.current);
+  }, [replay.playing, speed]);
+
+  const togglePlay = () => setReplay((r) => {
+    if (r.playing) return { ...r, playing: false };
+    return { active: true, playing: true, progress: r.progress >= 1 ? 0 : r.progress };
+  });
+  const stopReplay = () => setReplay({ active: false, playing: false, progress: 0 });
+
+  const makeVideo = async () => {
+    if (video.busy || !coords.length) return;
+    setVideo({ busy: true, pct: 0, msg: "" });
+    try {
+      const date = String(w?.scheduled_date || "").slice(0, 10);
+      const [y, m, d] = date.split("-").map(Number);
+      const dateText = y ? new Date(y, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long" }) : "";
+      const { blob, ext } = await recordRouteVideo(
+        {
+          coords, dist, time, segments,
+          title: w?.title,
+          subtitle: [athleteName, dateText].filter(Boolean).join(" · "),
+          summary: {
+            km: w?.actual_distance_km != null ? Math.round(Number(w.actual_distance_km) * 10) / 10 : null,
+            time: w?.actual_duration_min != null ? fmtClock(Number(w.actual_duration_min) * 60) : null,
+            pace: w?.actual_avg_pace_s ? fmtPaceS(w.actual_avg_pace_s).replace("/km", "") : null,
+            hr: w?.actual_avg_hr || null,
+          },
+        },
+        { onProgress: (p) => setVideo((v) => ({ ...v, pct: Math.round(p * 100) })) },
+      );
+      const how = await shareBlobOrDownload(blob, `entreno-${date || "recorrido"}.${ext}`, w?.title || "Mi entreno");
+      setVideo({
+        busy: false, pct: 100,
+        msg: how === "downloaded" ? "Video descargado." : how === "shared" ? "" : how === "cancelled" ? "" : "No se pudo compartir el video.",
+      });
+    } catch (e) {
+      setVideo({ busy: false, pct: 0, msg: e?.message || "No se pudo crear el video." });
+    }
+  };
 
   const extraStats = [
     { label: "FC máx", value: w?.actual_max_hr != null ? `${w.actual_max_hr} lpm` : null },
@@ -202,8 +294,8 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true 
                     className="pf-route-tiles"
                   />
                   {/* Borde oscuro bajo el trazo para que se lea sobre cualquier fondo */}
-                  <Polyline positions={coords} pathOptions={{ color: "#0f172a", weight: 8, opacity: 0.35, lineCap: "round", lineJoin: "round" }} interactive={false} />
-                  {segments.map((s, i) => (
+                  <Polyline positions={coords} pathOptions={{ color: "#0f172a", weight: 8, opacity: at ? 0.15 : 0.35, lineCap: "round", lineJoin: "round" }} interactive={false} />
+                  {visibleSegments.map((s, i) => (
                     <Polyline
                       key={i}
                       positions={s.positions}
@@ -211,13 +303,29 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true 
                       interactive={false}
                     />
                   ))}
-                  {marks.map((m) => (
+                  {marks.filter((m) => !at || (at.km != null && m.km <= at.km)).map((m) => (
                     <Marker key={m.km} position={m.position} icon={kmIcon(m.km)} interactive={false} keyboard={false} />
                   ))}
                   <CircleMarker center={coords[0]} radius={7} pathOptions={{ color: "#fff", weight: 3, fillColor: "#16a34a", fillOpacity: 1 }} />
-                  <CircleMarker center={coords[coords.length - 1]} radius={7} pathOptions={{ color: "#fff", weight: 3, fillColor: "#0f172a", fillOpacity: 1 }} />
-                  <FitBounds coords={coords} fullscreen={fullscreen} />
+                  {!at || replay.progress >= 1 ? (
+                    <CircleMarker center={coords[coords.length - 1]} radius={7} pathOptions={{ color: "#fff", weight: 3, fillColor: "#0f172a", fillOpacity: 1 }} />
+                  ) : null}
+                  {at ? (
+                    <>
+                      <CircleMarker center={at.point} radius={16} pathOptions={{ stroke: false, fillColor: "#f97316", fillOpacity: 0.3 }} interactive={false} />
+                      <CircleMarker center={at.point} radius={8} pathOptions={{ color: "#fff", weight: 3, fillColor: "#f97316", fillOpacity: 1 }} interactive={false} />
+                    </>
+                  ) : null}
+                  <FitBounds coords={coords} fullscreen={fullscreen} enabled={!replay.active} />
+                  <FollowPoint point={at?.point} active={Boolean(at && replay.playing)} />
                 </MapContainer>
+                {at ? (
+                  <div className="pf-route-hud" aria-live="off">
+                    <div><span>KM</span><b>{at.km != null ? at.km.toFixed(2).replace(".", ",") : "—"}</b></div>
+                    <div><span>TIEMPO</span><b>{fmtClock(at.elapsedS)}</b></div>
+                    <div><span>RITMO</span><b>{fmtPaceS(at.paceS).replace("/km", "")}</b></div>
+                  </div>
+                ) : null}
                 <button
                   type="button"
                   className="pf-route-fs"
@@ -228,6 +336,39 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true 
                   <span>{fullscreen ? "Cerrar" : "Ampliar"}</span>
                 </button>
               </div>
+
+              <div className="pf-route-player">
+                <button type="button" className="pf-route-play" onClick={togglePlay} aria-label={replay.playing ? "Pausar" : "Reproducir recorrido"}>
+                  {replay.playing ? "❚❚" : "▶"}
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1000}
+                  value={Math.round(replay.progress * 1000)}
+                  aria-label="Avance del recorrido"
+                  onChange={(e) => setReplay((r) => ({ ...r, active: true, progress: Number(e.target.value) / 1000 }))}
+                />
+                <div className="pf-seg pf-route-speed" role="group" aria-label="Velocidad">
+                  {[1, 2, 4].map((v) => (
+                    <button key={v} type="button" aria-pressed={speed === v} onClick={() => setSpeed(v)}>{v}×</button>
+                  ))}
+                </div>
+                {replay.active ? (
+                  <button type="button" className="pf-route-link" onClick={stopReplay}>Ver todo</button>
+                ) : null}
+              </div>
+
+              {canRecordVideo() ? (
+                <div className="pf-route-video">
+                  <button type="button" className="pf-btn" onClick={makeVideo} disabled={video.busy}>
+                    <Icon name="camera" size={16} />
+                    {video.busy ? ` Creando video… ${video.pct} %` : " Crear video para compartir"}
+                  </button>
+                  {video.busy ? <span className="hint">Tarda unos 15 segundos; no cierres esta pantalla.</span> : null}
+                  {!video.busy && video.msg ? <span className="hint">{video.msg}</span> : null}
+                </div>
+              ) : null}
 
               <div className="pf-route-legend" aria-label="Leyenda de ritmo">
                 {hasPace ? (

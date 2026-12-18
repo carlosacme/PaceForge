@@ -112,3 +112,38 @@ html.pf-dark .pf-route-stats, html.pf-dark .pf-route-splits { background: #0f172
 html.pf-dark .pf-route-stats .v, html.pf-dark .pf-split .pace { color: #f1f5f9; }
 html.pf-dark .pf-split .bar { background: #1e293b; }
 html.pf-dark .pf-route-fs { background: rgba(15, 23, 42, 0.92); color: #f1f5f9; border-color: #334155; }
+
+/* Repetición */
+.pf-route-hud {
+  position: absolute;
+  left: 10px;
+  bottom: 22px;
+  z-index: 1000;
+  display: flex;
+  gap: 14px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(13, 31, 56, 0.88);
+  color: #fff;
+  pointer-events: none;
+}
+.pf-route-hud span { display: block; font-size: 9px; font-weight: 800; letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.65); }
+.pf-route-hud b { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.pf-route-player { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.pf-route-player input[type="range"] { flex: 1 1 140px; min-width: 120px; accent-color: #f97316; }
+.pf-route-play {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 0;
+  background: #f97316;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.35);
+}
+.pf-route-speed button { min-width: 40px; }
+.pf-route-video { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.pf-route-video .hint { font-size: 0.76em; color: #64748b; }
