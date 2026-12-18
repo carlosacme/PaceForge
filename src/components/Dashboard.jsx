@@ -1,3 +1,4 @@
+import { fetchReadiness } from "../lib/readinessClient";
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import EmptyState from "./shared/EmptyState";
 import { SkeletonList } from "./shared/Skeleton";
@@ -90,6 +91,16 @@ function Dashboard({
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
   const [watchConnectedIds, setWatchConnectedIds] = useState(null);
+  const [readinessById, setReadinessById] = useState({});
+
+  // Disposición del día (VFC/pulso/sueño) de los atletas con reloj conectado.
+  useEffect(() => {
+    if (!watchConnectedIds || !watchConnectedIds.size) return undefined;
+    let cancelled = false;
+    Promise.all([...watchConnectedIds].map(async (id) => [id, await fetchReadiness(id)]))
+      .then((pairs) => { if (!cancelled) setReadinessById(Object.fromEntries(pairs.filter(([, r]) => r))); });
+    return () => { cancelled = true; };
+  }, [watchConnectedIds]);
   const [dashLoading, setDashLoading] = useState(true);
 
   const handleRequestAccepted = useCallback(async () => {
@@ -257,12 +268,13 @@ function Dashboard({
     history: historyWorkouts,
     races: upcomingRaces,
     adjustRequests,
+    readinessById,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests, readinessById]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),

@@ -288,6 +288,20 @@ html.pf-dark .pf-heat-paces .row { color: #f1f5f9; }
   display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
 }
 
+/* Disposición del día */
+.pf-ready { border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; border: 1px solid #e2e8f0; background: #f8fafc; color: #0f172a; font-size: .86em; }
+.pf-ready i { display: inline-block; width: 10px; height: 10px; border-radius: 999px; flex-shrink: 0; }
+.pf-ready.is-green { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 12px; }
+.pf-ready.is-green span { color: #64748b; font-size: .92em; }
+.pf-ready .head { display: flex; align-items: center; gap: 8px; }
+.pf-ready.is-yellow { background: #fefce8; border-color: #fde047; }
+.pf-ready.is-red { background: #fef2f2; border-color: #fca5a5; }
+.pf-ready .flags { margin-top: 4px; color: #334155; }
+.pf-ready .advice { margin-top: 4px; font-weight: 700; }
+.pf-ready .facts { margin-top: 4px; color: #64748b; font-size: .9em; }
+html.pf-dark .pf-ready { background: #0f172a; border-color: #334155; color: #e2e8f0; }
+html.pf-dark .pf-ready .flags { color: #cbd5e1; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {

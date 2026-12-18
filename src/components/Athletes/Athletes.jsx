@@ -10,6 +10,8 @@ import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
 import LightenWeekModal from "./LightenWeekModal";
 import AdjustPlanModal from "./AdjustPlanModal";
+import ReadinessCard from "../shared/ReadinessCard";
+import { fetchReadiness } from "../../lib/readinessClient";
 import { requestSummary } from "../../lib/adjustPlan";
 import YearRecapModal from "../shared/YearRecapModal";
 import { recapYearFor } from "../../lib/yearRecap";
@@ -104,6 +106,16 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   // consulta cada vez que el padre reconstruye el array de atletas.
   const [deviceConnections, setDeviceConnections] = useState({});
   const [deviceConnectionsReady, setDeviceConnectionsReady] = useState(false);
+  const [readiness, setReadiness] = useState(null);
+  const watchOn = Boolean(deviceConnectionsReady && athlete
+    && (deviceConnections[String(athlete.id)] || []).some((c) => c.provider === "intervals_icu"));
+  useEffect(() => {
+    let cancelled = false;
+    setReadiness(null);
+    if (!athlete?.id || !watchOn) return undefined;
+    fetchReadiness(athlete.id).then((r) => { if (!cancelled) setReadiness(r); });
+    return () => { cancelled = true; };
+  }, [athlete?.id, watchOn]);
   const athleteIdsKey = athletes
     .map((a) => Number(a.id))
     .filter((n) => Number.isFinite(n))
@@ -765,6 +777,10 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          <ReadinessCard
+            readiness={readiness}
+            hasQualityToday={workouts.some((w) => String(w.scheduled_date).slice(0, 10) === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
+          />
           {adjustReq ? (
             <div className="pf-adjust-req">
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>

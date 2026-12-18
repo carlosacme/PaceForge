@@ -14,6 +14,8 @@ import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import NotFeelingModal from "./AthleteHome/NotFeelingModal";
+import ReadinessCard from "./shared/ReadinessCard";
+import { fetchReadiness } from "../lib/readinessClient";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
 import { useWatchConnected } from "../hooks/useWatchConnected";
@@ -725,6 +727,13 @@ export default function AthleteHome({ profile }) {
   const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
   const [recapOpen, setRecapOpen] = useState(false);
   const [notFeelingOpen, setNotFeelingOpen] = useState(false);
+  const [readiness, setReadiness] = useState(null);
+  useEffect(() => {
+    let cancelled = false;
+    if (watchConnected !== true || !athleteInfo?.id) return undefined;
+    fetchReadiness(athleteInfo.id).then((r) => { if (!cancelled) setReadiness(r); });
+    return () => { cancelled = true; };
+  }, [watchConnected, athleteInfo?.id]);
 
   // Mejor marca reciente (datos del reloj): se celebra una vez por dispositivo.
   useEffect(() => {
@@ -895,6 +904,13 @@ export default function AthleteHome({ profile }) {
         syncingWatch={syncingWatch}
         loading={loading}
       />
+      {readiness && readiness.status !== "green" ? (
+        <ReadinessCard
+          readiness={readiness}
+          audience="athlete"
+          hasQualityToday={workouts.some((w) => w.scheduled_date === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
+        />
+      ) : null}
       {athleteInfo?.id && athleteInfo?.coach_id && !athleteNeedsCoachLink ? (
         <button type="button" className="pf-notfeeling-btn" onClick={() => setNotFeelingOpen(true)}>
           🤒 No me siento al 100 %
