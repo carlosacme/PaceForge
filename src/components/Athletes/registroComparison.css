@@ -224,3 +224,16 @@ html.pf-dark .pf-reg-sheet { background: #131c2b; }
   .pf-reg-table .num { white-space: normal; }
   .pf-reg-table th, .pf-reg-table td { padding-left: 4px; padding-right: 4px; }
 }
+
+/* Precisión del entreno */
+.pf-precision { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px; border: 1px solid #e2e8f0; background: #f8fafc; }
+.pf-precision b { font-size: 1.05em; font-weight: 900; }
+.pf-precision span { font-size: .82em; color: #475569; }
+.pf-precision.is-good { background: #f0fdf4; border-color: #86efac; }
+.pf-precision.is-good b { color: #15803d; }
+.pf-precision.is-mid { background: #fefce8; border-color: #fde047; }
+.pf-precision.is-mid b { color: #a16207; }
+.pf-precision.is-low { background: #fef2f2; border-color: #fca5a5; }
+.pf-precision.is-low b { color: #b91c1c; }
+html.pf-dark .pf-precision { background: #0f172a; border-color: #334155; }
+html.pf-dark .pf-precision span { color: #cbd5e1; }

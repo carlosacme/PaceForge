@@ -1,3 +1,4 @@
+import { workoutPrecision, precisionText } from "../../lib/workoutPrecision";
 import React, { useState, useEffect, useMemo } from "react";
 import { classifyStepSection } from "../../lib/intervals";
 import { isUnguidedComparison } from "../../lib/registroComparisonView";
@@ -55,6 +56,7 @@ export default function WorkoutRegistroModal({
   }, [registroComparison, registroBlocks]);
 
   const unguided = isUnguidedComparison(comparison);
+  const precision = useMemo(() => workoutPrecision(comparison), [comparison]);
   const allBlocks = comparison?.blocks || [];
 
   const filteredBlocks = useMemo(() => {
@@ -143,6 +145,12 @@ export default function WorkoutRegistroModal({
     <div style={{ color: "#64748b", padding: "18px 4px" }}>Cargando bloques…</div>
   ) : (unguided || allBlocks.length ? (
     <>
+      {precision ? (
+        <div className={`pf-precision ${precision.pct >= 80 ? "is-good" : precision.pct >= 50 ? "is-mid" : "is-low"}`}>
+          <b>Precisión {precision.pct} %</b>
+          <span>{precisionText(precision)}</span>
+        </div>
+      ) : null}
       {!unguided ? (
         <div className="pf-seg" role="group" aria-label="Filtrar bloques" style={{ marginBottom: 12, maxWidth: "100%", overflowX: "auto" }}>
           {STEP_FILTERS.map((f) => (
