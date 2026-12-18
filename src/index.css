@@ -276,6 +276,18 @@ html.pf-dark .pf-icon-danger:hover { background: #3a1a1f; border-color: #6b2a33;
 html.pf-dark .pf-heat-paces, html.pf-dark .pf-heat-strip > div { background: rgba(15,23,42,.5); color: #e2e8f0; }
 html.pf-dark .pf-heat-paces .row { color: #f1f5f9; }
 
+.pf-notfeeling-btn {
+  display: block; width: 100%; margin: -4px 0 14px; padding: 10px 14px; border-radius: 12px;
+  border: 1px dashed #cbd5e1; background: transparent; color: #475569; font: 700 .86em/1.2 inherit;
+  font-family: inherit; cursor: pointer; text-align: center;
+}
+.pf-notfeeling-btn:hover { background: #f8fafc; }
+
+.pf-adjust-req {
+  padding: 12px 16px; border-radius: 12px; margin-bottom: 12px; background: #eff6ff; border: 1px solid #93c5fd;
+  display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+}
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {

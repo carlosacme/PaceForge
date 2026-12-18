@@ -9,6 +9,8 @@ import PlanGeneratorModal from "./PlanGeneratorModal";
 import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
 import LightenWeekModal from "./LightenWeekModal";
+import AdjustPlanModal from "./AdjustPlanModal";
+import { requestSummary } from "../../lib/adjustPlan";
 import YearRecapModal from "../shared/YearRecapModal";
 import { recapYearFor } from "../../lib/yearRecap";
 import { loadFindings, loadAlert } from "../../../lib/coachHealthAlerts.js";
@@ -61,6 +63,29 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [copyWeekOpen, setCopyWeekOpen] = useState(false);
   const [lightenOpen, setLightenOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
+  const [adjustReq, setAdjustReq] = useState(null); // pedido pendiente del atleta
+  const [adjustOpen, setAdjustOpen] = useState(false);
+
+  // "No me siento al 100 %": pedido pendiente del atleta abierto.
+  useEffect(() => {
+    let cancelled = false;
+    setAdjustReq(null);
+    if (!athlete?.id) return undefined;
+    supabase
+      .from("athlete_adjust_requests")
+      .select("id, reason, days, note, created_at")
+      .eq("athlete_id", athlete.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .then(({ data }) => { if (!cancelled) setAdjustReq(data?.[0] || null); }, () => {});
+    return () => { cancelled = true; };
+  }, [athlete?.id]);
+  const dismissAdjust = async () => {
+    if (!adjustReq) return;
+    await supabase.from("athlete_adjust_requests").update({ status: "dismissed", resolved_at: new Date().toISOString() }).eq("id", adjustReq.id);
+    setAdjustReq(null);
+  };
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
@@ -740,6 +765,31 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          {adjustReq ? (
+            <div className="pf-adjust-req">
+              <div style={{ flex: "1 1 240px", minWidth: 0 }}>
+                <div style={{ fontWeight: 900, fontSize: ".95em", color: "#0f172a" }}>{athlete?.name?.split(" ")[0]} no se siente al 100 %</div>
+                <div style={{ fontSize: ".82em", color: "#475569", lineHeight: 1.45 }}>{requestSummary(adjustReq)}</div>
+              </div>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <button type="button" className="pf-btn-primary" onClick={() => setAdjustOpen(true)}>Ver propuesta</button>
+                <button type="button" className="pf-btn" onClick={dismissAdjust}>Descartar</button>
+              </div>
+            </div>
+          ) : null}
+          {adjustOpen ? (
+            <AdjustPlanModal
+              athlete={athlete}
+              workouts={workouts}
+              vdot={athleteVdot}
+              request={adjustReq}
+              coachId={coachId}
+              watchConnected={calendarSectionProps.watchConnected === true}
+              notify={notify}
+              onClose={() => setAdjustOpen(false)}
+              onApplied={() => { setAdjustReq(null); refreshWorkouts(athlete.id, { silent: true }); }}
+            />
+          ) : null}
           {loadCard ? (
             <div className="pf-load-card" style={{ padding: "12px 16px", borderRadius: 12, marginBottom: 12, background: "#fef2f2", border: "1px solid #fca5a5", display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
