@@ -57,6 +57,7 @@ import { rescaleStructureToVdot, stripTestTimeGoalsFromStructure } from "../src/
 import { workoutWatchSig } from "../src/lib/watchSync.js";
 import { readStructure } from "../src/lib/workoutStructure.js";
 import { parseIcuStreams } from "../lib/icuStreams.js";
+import { weeklyZoneDistribution } from "../lib/zoneDistribution.js";
 import { resolveTargetVdotAfterTest } from "../src/lib/vdot.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -625,6 +626,19 @@ async function actionWellness(res, athleteId) {
     sleepScore: w.sleepScore ?? null,
   }));
   return res.status(200).json({ ok: true, connected: true, today: hoy, rows });
+}
+
+/** Reparto de intensidad (zonas de FC) de las últimas 8 semanas de carreras. */
+async function actionZones(res, athleteId) {
+  const conn = await getConnection(athleteId);
+  if (!conn) return res.status(200).json({ ok: true, connected: false });
+  const hoy = localDateStr(-5);
+  const desde = localDateStr(-5, Date.now() - 56 * 86400000);
+  const icuAth = conn.provider_athlete_id || "0";
+  const r = await icuFetch(conn, `/athlete/${encodeURIComponent(icuAth)}/activities?oldest=${desde}&newest=${hoy}`);
+  if (!r.ok) return jsonError(res, 502, `intervals.icu respondió ${r.status}`);
+  const dist = weeklyZoneDistribution(Array.isArray(r.data) ? r.data : [], { weeks: 8, todayYmd: hoy });
+  return res.status(200).json({ ok: true, connected: true, ...dist });
 }
 
 async function actionSyncNow(res, athleteId) {
@@ -1291,6 +1305,7 @@ export default async function handler(req, res) {
       case "sync-now":      return await actionSyncNow(res, athlete_id);
       case "oauth-start":   return await actionOauthStart(res, athlete_id, user.id);
       case "wellness":      return await actionWellness(res, athlete_id);
+      case "zones":         return await actionZones(res, athlete_id);
       default:              return jsonError(res, 400, `Acción no soportada: ${action}`);
     }
   } catch (err) {

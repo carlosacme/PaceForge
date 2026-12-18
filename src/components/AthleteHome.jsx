@@ -15,6 +15,7 @@ import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import NotFeelingModal from "./AthleteHome/NotFeelingModal";
 import ReadinessCard from "./shared/ReadinessCard";
+import IntensityDistribution from "./shared/IntensityDistribution";
 import { fetchReadiness } from "../lib/readinessClient";
 import AthleteBottomNav from "./AthleteHome/AthleteBottomNav";
 import Icon from "./shared/Icon";
@@ -954,6 +955,7 @@ export default function AthleteHome({ profile }) {
       })()}
 
       <AthleteHomeProgress cardStyle={S.card} workouts={workouts} />
+      <IntensityDistribution athleteId={athleteInfo?.id} enabled={watchConnected === true} title="Cómo repartes tu esfuerzo" />
 
       <AthleteOwnCalendar
         athleteName={athleteInfo?.name || profile?.name || ""}

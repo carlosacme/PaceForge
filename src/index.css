@@ -302,6 +302,21 @@ html.pf-dark .pf-heat-paces .row { color: #f1f5f9; }
 html.pf-dark .pf-ready { background: #0f172a; border-color: #334155; color: #e2e8f0; }
 html.pf-dark .pf-ready .flags { color: #cbd5e1; }
 
+/* Reparto de intensidad 80/20 */
+.pf-zones { border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+.pf-zones-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .9em; color: #0f172a; }
+.pf-zones-head span { font-size: .8em; color: #64748b; }
+.pf-zones-bar { display: flex; height: 12px; border-radius: 999px; overflow: hidden; margin: 10px 0 8px; background: #f1f5f9; }
+.pf-zones-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: .76em; color: #475569; }
+.pf-zones-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+.pf-zones-verdict { margin-top: 8px; font-size: .82em; font-weight: 700; color: #0f172a; }
+.pf-zones-weeks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; height: 90px; margin-top: 12px; align-items: end; }
+.pf-zones-weeks > div { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+.pf-zones-weeks .stack { width: 100%; max-width: 26px; display: flex; flex-direction: column; border-radius: 5px; overflow: hidden; background: #f1f5f9; }
+.pf-zones-weeks span { font-size: .66em; color: #94a3b8; }
+html.pf-dark .pf-zones { background: #0f172a; border-color: #334155; }
+html.pf-dark .pf-zones-head, html.pf-dark .pf-zones-verdict { color: #f1f5f9; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
