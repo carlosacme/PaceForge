@@ -17,6 +17,7 @@ import {
 } from "./shared/appShared";
 import { buildCoachAlerts } from "../../lib/coachAlerts.js";
 import CoachAttentionInbox from "./CoachAttentionInbox";
+import GroupWeekView from "./GroupWeekView";
 import { pushToWatch } from "../lib/watchPushClient";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
 import CoachRequestsInbox from "./CoachRequestsInbox";
@@ -320,6 +321,15 @@ function Dashboard({
             return r;
           }}
           cardStyle={S.card}
+        />
+      ) : null}
+      {athletes.length > 1 ? (
+        <GroupWeekView
+          athletes={athletes}
+          weekWorkouts={weekWorkouts}
+          weekStartYmd={weekStart}
+          todayYmd={formatLocalYMD(new Date())}
+          onOpenAthlete={(a) => a && onSelect(a)}
         />
       ) : null}
 
