@@ -605,6 +605,28 @@ async function pullActivityCore(athleteId, workoutId) {
  * actividad ya usada no marca dos veces). Cubre el caso de webhooks perdidos
  * sin esperar al cron de las 8:00.
  */
+/**
+ * Bienestar de los últimos 15 días (VFC, pulso en reposo, sueño) para la
+ * disposición del día. Solo los campos que usa la app.
+ */
+async function actionWellness(res, athleteId) {
+  const conn = await getConnection(athleteId);
+  if (!conn) return res.status(200).json({ ok: true, connected: false, rows: [] });
+  const hoy = localDateStr(-5);
+  const desde = localDateStr(-5, Date.now() - 15 * 86400000);
+  const icuAth = conn.provider_athlete_id || "0";
+  const r = await icuFetch(conn, `/athlete/${encodeURIComponent(icuAth)}/wellness?oldest=${desde}&newest=${hoy}`);
+  if (!r.ok) return jsonError(res, 502, `intervals.icu respondió ${r.status}`);
+  const rows = (Array.isArray(r.data) ? r.data : []).map((w) => ({
+    id: w.id,
+    hrv: w.hrv ?? null,
+    restingHR: w.restingHR ?? null,
+    sleepSecs: w.sleepSecs ?? null,
+    sleepScore: w.sleepScore ?? null,
+  }));
+  return res.status(200).json({ ok: true, connected: true, today: hoy, rows });
+}
+
 async function actionSyncNow(res, athleteId) {
   const conn = await getConnection(athleteId);
   if (!conn) return jsonError(res, 400, "No tienes intervals.icu conectado");
@@ -1268,6 +1290,7 @@ export default async function handler(req, res) {
       case "vdot-resync":   return await actionVdotResync(res, athlete_id);
       case "sync-now":      return await actionSyncNow(res, athlete_id);
       case "oauth-start":   return await actionOauthStart(res, athlete_id, user.id);
+      case "wellness":      return await actionWellness(res, athlete_id);
       default:              return jsonError(res, 400, `Acción no soportada: ${action}`);
     }
   } catch (err) {
