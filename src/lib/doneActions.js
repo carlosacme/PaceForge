@@ -8,6 +8,8 @@
  *
  * Sin reloj (o mientras se sabe): el flujo de siempre.
  */
+import { isRunWorkout } from "./intervals.js";
+
 export function doneActions({ watchConnected, workout, todayYmd }) {
   const w = workout || {};
   const day = String(w.scheduled_date || "").slice(0, 10);
@@ -15,7 +17,9 @@ export function doneActions({ watchConnected, workout, todayYmd }) {
   const hasWatchData = Boolean(w.actual_synced_at || w.intervals_activity_id || Number(w.actual_distance_km) > 0);
   const none = { markDone: false, unmark: false, sync: false, rate: false, manualLog: false };
 
-  if (watchConnected !== true) {
+  // Fuerza/ejercicios en casa (sin bloque con ritmo): el reloj no los registra
+  // como carrera, así que se marcan a mano también con reloj conectado.
+  if (watchConnected !== true || !isRunWorkout(w)) {
     return { ...none, markDone: !w.done, unmark: Boolean(w.done) };
   }
   if (w.done) {

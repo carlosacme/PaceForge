@@ -10,6 +10,7 @@ import { getWorkoutDetailGroups } from "../../lib/intervals";
 import { stripTestTimeGoalsFromStructure } from "../../lib/enrichPace";
 import { computeWorkoutTotals, formatDurationShort, formatKmShort } from "../../lib/workoutTotals";
 import { formatLocalYMD, WORKOUT_TYPES } from "../shared/appShared";
+import { guidedStepsFromWorkout } from "../../lib/exercises/routines";
 
 const WEEKDAYS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 
@@ -25,7 +26,7 @@ function whenLabel(d, todayYmd) {
  * Totales y perfil salen de los pasos (computeWorkoutTotals), igual que
  * el detalle, para que ambos digan lo mismo.
  */
-export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null, loading = false, hideEmpty = false, onSyncWatch = null, syncingWatch = false }) {
+export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBriefing, onToggleDone, watchConnected = null, loading = false, hideEmpty = false, onSyncWatch = null, syncingWatch = false, onStartGuided = null }) {
   const [detailOpen, setDetailOpen] = useState(false);
   const todayYmd = formatLocalYMD(new Date());
   const next = useMemo(() => pickNextWorkout(workouts, todayYmd), [workouts, todayYmd]);
@@ -53,6 +54,7 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
   const { w, d } = next;
   const acts = doneActions({ watchConnected, workout: w, todayYmd });
   const isToday = d === todayYmd;
+  const guided = guidedStepsFromWorkout(w);
   const typeLabel = WORKOUT_TYPES.find((t) => t.id === w.type)?.label || "";
   const km = totals?.totalKm ? formatKmShort(totals.totalKm) : (Number(w.total_km) > 0 ? `${w.total_km} km` : "");
   const dur = totals?.totalSecs ? formatDurationShort(totals.totalSecs) : (Number(w.duration_min) > 0 ? formatDurationShort(w.duration_min * 60) : "");
@@ -89,8 +91,13 @@ export default function AthleteNextWorkoutCard({ workouts, vdot = 42.5, onOpenBr
           <div style={{ fontSize: "1.2em", fontWeight: 800, lineHeight: 1.25, wordBreak: "break-word" }}>{w.title || "Entrenamiento"}</div>
           {meta ? <div style={{ fontSize: ".82em", color: "#cbd5e1", marginTop: 4 }}>{meta}</div> : null}
         </div>
-        {totals?.segments?.length > 1 ? <IntensityProfile segments={totals.segments} height={34} dark /> : null}
-        {watchConnected === true ? (
+        {!guided && totals?.segments?.length > 1 ? <IntensityProfile segments={totals.segments} height={34} dark /> : null}
+        {onStartGuided && !w.done && guided ? (
+          <button type="button" onClick={() => onStartGuided(w)} style={{ ...btn, flex: "none", width: "100%", background: "#16a34a", color: "#fff" }}>
+            ▶ Empezar rutina guiada
+          </button>
+        ) : null}
+        {watchConnected === true && !guided ? (
           <div><WatchStatusBadge workout={w} connected={watchConnected} size="sm" /></div>
         ) : null}
         <div style={{ display: "flex", gap: 8 }}>

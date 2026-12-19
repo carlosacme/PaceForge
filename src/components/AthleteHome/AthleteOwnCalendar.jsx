@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import Icon from "../shared/Icon";
 import ShareWorkoutModal from "../shared/ShareWorkoutModal";
+import { guidedStepsFromWorkout } from "../../lib/exercises/routines";
 import { doneActions } from "../../lib/doneActions";
 import WorkoutDetailSheet from "../shared/WorkoutDetailSheet";
 import AthleteWeekView from "./AthleteWeekView";
@@ -24,6 +25,7 @@ import {
  * toggleDone / RPE viven en el padre (onToggleDone).
  */
 export default function AthleteOwnCalendar({
+  onStartGuided = null,
   cardStyle,
   workouts,
   loading,
@@ -310,6 +312,11 @@ export default function AthleteOwnCalendar({
             const run = (fn) => (e) => { e.stopPropagation(); const row = ctxMenuAthleteWorkout; closeAthleteCalendarCtxMenu(); fn(row); };
             return (
               <>
+                {onStartGuided && !ctxMenuAthleteWorkout.done && guidedStepsFromWorkout(ctxMenuAthleteWorkout) ? (
+                  <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run((row) => onStartGuided(row))} style={{ ...itemStyle, color: "#15803d" }}>
+                    ▶ Empezar rutina guiada
+                  </button>
+                ) : null}
                 {acts.markDone || acts.unmark ? (
                   <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={run((row) => void onToggleDone(row))} style={itemStyle}>
                     {ctxMenuAthleteWorkout.done ? "✓ Marcar pendiente" : "✓ Marcar hecho"}

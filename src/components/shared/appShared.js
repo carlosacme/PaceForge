@@ -741,6 +741,15 @@ export const normalizeWorkoutStructure = (rawStructure) => {
         block_label,
         ...(grade_pct != null ? { grade_pct } : {}),
         ...(race_zone ? { race_zone } : {}),
+        // Bloques de «Ejercicios en casa»: se conservan para el modo guiado.
+        ...(s?.exercise_id ? {
+          exercise_id: String(s.exercise_id),
+          sets: Number(s.sets) || 1,
+          amount: Number(s.amount) || 0,
+          unit: s.unit === "secs" ? "secs" : "reps",
+          rest_s: Number(s.rest_s) || 0,
+          ...(s.routine_id ? { routine_id: String(s.routine_id) } : {}),
+        } : {}),
       };
     })
     .filter(Boolean);
