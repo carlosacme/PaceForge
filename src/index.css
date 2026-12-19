@@ -366,6 +366,19 @@ html.pf-dark .pf-groupweek td { background: #1e293b; }
 html.pf-dark .pf-groupweek .w { background: #0f172a; }
 html.pf-dark .pf-groupweek .w .t, html.pf-dark .pf-groupweek tbody th button { color: #f1f5f9; }
 
+/* Descargar entreno .fit */
+.pf-fit-dl { margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 0 12px; }
+.pf-fit-dl summary { cursor: pointer; font-weight: 800; font-size: .84em; color: #0f172a; min-height: 42px; display: flex; align-items: center; }
+.pf-fit-dl .body { padding: 0 0 12px; font-size: .82em; color: #475569; display: grid; gap: 8px; }
+.pf-fit-dl .body p { margin: 0; }
+.pf-fit-dl .body ul { margin: 0; padding-left: 18px; line-height: 1.5; }
+.pf-fit-dl .body code { font-size: .95em; background: #f1f5f9; padding: 1px 5px; border-radius: 5px; }
+.pf-fit-dl .msg { color: #15803d; font-weight: 700; }
+html.pf-dark .pf-fit-dl { border-color: #334155; }
+html.pf-dark .pf-fit-dl summary { color: #f1f5f9; }
+html.pf-dark .pf-fit-dl .body { color: #cbd5e1; }
+html.pf-dark .pf-fit-dl .body code { background: #1e293b; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
