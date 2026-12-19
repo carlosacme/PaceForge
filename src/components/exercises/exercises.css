@@ -67,3 +67,24 @@ html.pf-dark .pf-ex-routine { border-color: #334155; }
 html.pf-dark .pf-ex-routine-head { background: #1e293b; color: #f1f5f9; }
 html.pf-dark .pf-ex-routine-body, html.pf-dark .pf-ex-card .more { color: #cbd5e1; }
 html.pf-dark .pf-ex-head .t, html.pf-dark .pf-ex-card b { color: #f1f5f9; }
+
+/* Análisis de técnica */
+.pf-form-tips { background: #f8fafc; border-radius: 12px; padding: 10px 14px; font-size: .86em; color: #334155; }
+.pf-form-tips .k { font-weight: 800; color: #0f172a; }
+.pf-form-tips ol { margin: 6px 0 0; padding-left: 18px; line-height: 1.55; }
+.pf-form-height { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: .86em; color: #334155; }
+.pf-form-height span { flex-basis: 100%; font-weight: 800; font-size: .9em; color: #475569; }
+.pf-form-height input { width: 90px; border: 1px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; font-family: inherit; }
+.pf-form-score { display: flex; gap: 14px; align-items: center; }
+.pf-form-score img { width: 120px; border-radius: 12px; object-fit: cover; aspect-ratio: 3 / 4; background: #0f172a; }
+.pf-form-score .n { font-size: 2.6em; font-weight: 900; color: #0f172a; line-height: 1; }
+.pf-form-score .n span { font-size: .4em; color: #64748b; }
+.pf-form-score .s { font-size: .82em; color: #64748b; margin-top: 4px; }
+.pf-form-metric { border: 1px solid #e2e8f0; border-radius: 12px; padding: 10px 12px; font-size: .86em; color: #334155; display: grid; gap: 3px; }
+.pf-form-metric .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: #0f172a; }
+.pf-form-metric .chip { font-size: .78em; font-weight: 800; border-radius: 999px; padding: 2px 9px; }
+.pf-form-metric .v { font-weight: 800; color: #0f172a; }
+.pf-form-metric .i { font-size: .86em; color: #64748b; }
+html.pf-dark .pf-form-tips { background: #1e293b; color: #cbd5e1; }
+html.pf-dark .pf-form-metric { border-color: #334155; color: #cbd5e1; }
+html.pf-dark .pf-form-metric .row, html.pf-dark .pf-form-metric .v, html.pf-dark .pf-form-score .n, html.pf-dark .pf-form-tips .k { color: #f1f5f9; }
