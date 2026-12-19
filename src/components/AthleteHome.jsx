@@ -99,6 +99,8 @@ import { setResumeUiBusy } from "../lib/resumeGuard";
 const ChallengesHub = lazy(() => import("./ChallengesHub"));
 const MarketplaceHub = lazy(() => import("./MarketplaceHub"));
 const EvaluationView = lazy(() => import("./EvaluationView"));
+const ExerciseLibraryModal = lazy(() => import("./exercises/ExerciseLibraryModal"));
+const GuidedWorkoutPlayer = lazy(() => import("./exercises/GuidedWorkoutPlayer"));
 
 const RAF_ATHLETE_NAV_TAB_KEY = "raf_athlete_tab";
 const RAF_ATHLETE_EVAL_OPEN_KEY = "raf_athlete_eval_open";
@@ -729,6 +731,8 @@ export default function AthleteHome({ profile }) {
   const watchConnected = useWatchConnected(athleteInfo?.id ?? null);
   const [recapOpen, setRecapOpen] = useState(false);
   const [notFeelingOpen, setNotFeelingOpen] = useState(false);
+  const [exercisesOpen, setExercisesOpen] = useState(false);
+  const [guidedWorkout, setGuidedWorkout] = useState(null);
   const [readiness, setReadiness] = useState(null);
   const [intakeState, setIntakeState] = useState("unknown"); // unknown | missing | done
   const [intakeOpen, setIntakeOpen] = useState(false);
@@ -923,6 +927,7 @@ export default function AthleteHome({ profile }) {
         onSyncWatch={syncWatchNow}
         syncingWatch={syncingWatch}
         loading={loading}
+        onStartGuided={setGuidedWorkout}
       />
       {readiness && readiness.status !== "green" ? (
         <ReadinessCard
@@ -944,6 +949,28 @@ export default function AthleteHome({ profile }) {
           notify={notifyCallback}
           onClose={() => setNotFeelingOpen(false)}
         />
+      ) : null}
+      {!athleteNotRegistered ? (
+        <button type="button" className="pf-ex-cta" onClick={() => setExercisesOpen(true)}>
+          <span style={{ fontSize: 26 }} aria-hidden>🏋️</span>
+          <span><b>Ejercicios en casa</b><span>Fuerza, core, pliometría y movilidad · modo guiado</span></span>
+        </button>
+      ) : null}
+      {exercisesOpen || guidedWorkout ? (
+        <Suspense fallback={null}>
+          {exercisesOpen ? <ExerciseLibraryModal onClose={() => setExercisesOpen(false)} /> : null}
+          {guidedWorkout ? (
+            <GuidedWorkoutPlayer
+              workout={guidedWorkout}
+              onClose={() => setGuidedWorkout(null)}
+              onComplete={() => {
+                const w = guidedWorkout;
+                setGuidedWorkout(null);
+                if (!w.done) void workoutRpe.toggleDone(w);
+              }}
+            />
+          ) : null}
+        </Suspense>
       ) : null}
       <WeatherWidget />
 {(() => {
@@ -987,6 +1014,7 @@ export default function AthleteHome({ profile }) {
         onLogWithoutWatch={workoutRpe.logWithoutWatch}
         onOpenNot100={workoutOverlays.openNot100}
         onOpenBriefing={workoutOverlays.openBriefing}
+        onStartGuided={setGuidedWorkout}
         watchConnected={watchConnected}
         onSyncWatch={syncWatchNow}
         syncingWatch={syncingWatch}

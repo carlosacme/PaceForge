@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import EmptyState from "../shared/EmptyState";
 import { supabase } from "../../lib/supabase";
 import { isIosApp } from "../../lib/platform";
@@ -9,6 +9,7 @@ import PlanGeneratorModal from "./PlanGeneratorModal";
 import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
 import LightenWeekModal from "./LightenWeekModal";
+const ExerciseLibraryModal = lazy(() => import("../exercises/ExerciseLibraryModal"));
 import AdjustPlanModal from "./AdjustPlanModal";
 import ReadinessCard from "../shared/ReadinessCard";
 import IntensityDistribution from "../shared/IntensityDistribution";
@@ -69,6 +70,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [planGenOpen, setPlanGenOpen] = useState(false);
   const [copyWeekOpen, setCopyWeekOpen] = useState(false);
   const [lightenOpen, setLightenOpen] = useState(false);
+  const [exercisesOpen, setExercisesOpen] = useState(false);
   const [recapOpen, setRecapOpen] = useState(false);
   const [adjustReq, setAdjustReq] = useState(null); // pedido pendiente del atleta
   const [adjustOpen, setAdjustOpen] = useState(false);
@@ -637,6 +639,22 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
             <button type="button" onClick={() => setLightenOpen(true)} className="pf-btn">
               <Icon name="refresh" size={16} /> Aliviar semana
             </button>
+            <button type="button" onClick={() => setExercisesOpen(true)} className="pf-btn">
+              🏋️ Rutina de fuerza
+            </button>
+            {exercisesOpen ? (
+              <Suspense fallback={null}>
+                <ExerciseLibraryModal
+                  mode="coach"
+                  athletes={athletes}
+                  preselectedAthleteId={athlete.id}
+                  coachId={coachId}
+                  notify={notify}
+                  onClose={() => setExercisesOpen(false)}
+                  onAssigned={() => { setExercisesOpen(false); refreshWorkouts(athlete.id, { silent: true }); }}
+                />
+              </Suspense>
+            ) : null}
             {recapYearFor() ? (
               <button type="button" onClick={() => setRecapOpen(true)} className="pf-btn">
                 <Icon name="sparkle" size={16} /> Resumen {recapYearFor()}

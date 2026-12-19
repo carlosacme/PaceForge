@@ -37,3 +37,10 @@ test("con reloj, hecho a mano sin datos: se puede desmarcar", () => {
   assert.equal(a.unmark, true);
   assert.equal(a.rate, false);
 });
+
+test("con reloj, sesión de fuerza (sin ritmo): se marca a mano", () => {
+  const strength = { scheduled_date: today, done: false, type: "recovery", structure: [{ type: "exercise", exercise_id: "squat", sets: 3, amount: 12, unit: "reps" }] };
+  const a = doneActions({ watchConnected: true, workout: strength, todayYmd: today });
+  assert.equal(a.markDone, true);
+  assert.equal(a.sync, false);
+});
