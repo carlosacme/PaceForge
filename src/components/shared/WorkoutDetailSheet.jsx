@@ -2,6 +2,7 @@ import React, { useEffect } from "react";
 import WorkoutDetailBreakdown from "../WorkoutDetailBreakdown";
 import WorkoutStructureTable from "./WorkoutStructureTable";
 import WatchStatusBadge from "./WatchStatusBadge";
+import FitDownloadButton from "./FitDownloadButton";
 
 /**
  * Sheet de detalle del plan: desglose (Pasos) + tabla de estructura.
@@ -118,6 +119,7 @@ export default function WorkoutDetailSheet({
             </div>
           ) : null}
           <WorkoutDetailBreakdown workout={w} vdot={vdot} stripDescriptionPaces={stripDescriptionPaces} />
+          {!w.done ? <FitDownloadButton workout={w} vdot={vdot} /> : null}
 
           {Array.isArray(structure) && structure.length > 0 ? (
             <details style={{ marginTop: 16 }}>
