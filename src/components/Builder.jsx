@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { supabase } from "../lib/supabase";
 import { IOS_FEATURE_UNAVAILABLE, isIosApp } from "../lib/platform";
 import { enrichStructureWithPaces, isTestWorkoutTitle, rescaleStructureToVdot, stripTestTimeGoalFromDescription, stripTestTimeGoalsFromStructure } from "../lib/enrichPace";
@@ -8,20 +8,13 @@ import {
   TAB_KEY_CREATE_WORKOUT,
   getCurrentMonthKey,
   formatLocalYMD,
-  addDays,
   emptyWorkoutStructureRow,
-  workoutStructureToEditableRows,
   editableRowsToWorkoutStructure,
-  extractJsonFromAnthropicText,
   extractAnthropicTextContent,
-  formatDurationClock,
   buildAthleteHrZonesPromptText,
   sendWorkoutAssignmentPushToAthlete,
   insertAssignedWorkouts,
   sendAppEmail,
-  normalizeAthlete,
-  libraryRowToBuilderWorkout,
-  normalizeLibraryRow,
   styles,
   reconcileWorkoutKmDuration,
   authApiFetch,

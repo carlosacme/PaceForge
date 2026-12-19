@@ -7,7 +7,6 @@ import {
   filterDeliveredChatNotifications,
   isChatPushType,
 } from "./chatPushNotifications";
-import { supabase } from "./supabase";
 
 /**
  * Push nativo para la APK.
@@ -170,26 +169,6 @@ const notify = (msg) => {
   if (notifyHandler) notifyHandler(`Notificaciones: ${msg}`);
 };
 
-/** TEMP: log que no depende del arbol de React ni de un toast visible. */
-const writeDebugLog = async (source, payload) => {
-  try {
-    const { data: auth } = await supabase.auth.getUser();
-    const userId = auth?.user?.id;
-    if (!userId) {
-      console.warn("[push-nativo] debug_log sin sesion", source);
-      return;
-    }
-    const { error } = await supabase.from("debug_log").insert({
-      user_id: userId,
-      source,
-      payload,
-    });
-    if (error) console.warn("[push-nativo] debug_log insert", error);
-  } catch (e) {
-    console.warn("[push-nativo] debug_log", e);
-  }
-};
-
 /** Paso que va bien. Solo se enseña si la build lleva los avisos completos. */
 const reportStep = (msg) => {
   console.log("[push-nativo]", msg);
@@ -291,15 +270,12 @@ const clearDeliveredChatNotifications = async (tapType) => {
       ids: described.map((d) => d.id),
       tags: described.map((d) => d.tag),
     };
-    await writeDebugLog("chat_tray", payload);
-    console.log("[push-nativo] TEMP bandeja", payload);
+    console.log("[push-nativo] bandeja", payload);
     if (chatOnes.length === 0) return;
     await PushNotifications.removeDeliveredNotifications({ notifications: chatOnes });
     console.log("[push-nativo] bandeja de chat limpiada", chatOnes.length);
   } catch (e) {
-    const reason = String(e?.message || e);
     console.warn("[push-nativo] no se pudieron limpiar notificaciones de chat", e);
-    await writeDebugLog("chat_tray_error", { tap: tapType || "?", error: reason });
   }
 };
 

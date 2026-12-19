@@ -1366,7 +1366,6 @@ async function handleIcuWebhook(req, res) {
 /* ---------- Handler ---------- */
 /* ---------- Calendario .ics (suscripción desde el celular) ---------- */
 const ICS_SECRET = () => process.env.ICS_SECRET || `ics|${SERVICE_KEY}`;
-const APP_URL = () => process.env.APP_URL || "https://www.runningapexflow.com";
 
 /** GET público con token firmado: devuelve el plan del atleta en .ics. */
 async function handleIcsFeed(req, res) {
@@ -1381,7 +1380,7 @@ async function handleIcsFeed(req, res) {
       "&select=id,scheduled_date,title,type,total_km,duration_min,structure,description,done,generated_with_vdot&order=scheduled_date.asc&limit=600"),
   ]);
   if (!ath?.[0]) return res.status(404).send("Calendario no encontrado");
-  const body = buildIcs(rows || [], { athleteName: ath[0].name || "", appUrl: APP_URL() });
+  const body = buildIcs(rows || [], { athleteName: ath[0].name || "", appUrl: APP_URL });
   res.setHeader("Content-Type", "text/calendar; charset=utf-8");
   res.setHeader("Content-Disposition", 'inline; filename="entrenos.ics"');
   res.setHeader("Cache-Control", "public, max-age=900");
@@ -1391,7 +1390,7 @@ async function handleIcsFeed(req, res) {
 /** Enlace privado del atleta (solo él o su coach). */
 function actionIcsLink(res, athleteId) {
   const token = icsToken(athleteId, ICS_SECRET());
-  const https = `${APP_URL()}/api/calendar/${token}.ics`;
+  const https = `${APP_URL}/api/calendar/${token}.ics`;
   return res.status(200).json({ ok: true, url: https, webcal: https.replace(/^https?:/, "webcal:") });
 }
 

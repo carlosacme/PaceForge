@@ -32,7 +32,6 @@ import {
 import {
   parseFitFileToLibraryDraft,
   parseJsonFileToLibraryDrafts,
-  mapJsonWorkoutToLibraryDraft,
   INVALID_JSON_WORKOUT_FORMAT_MSG,
 } from "../lib/fitImport";
 import LibraryCheckPanel from "./LibraryCheckPanel";
