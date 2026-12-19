@@ -38,6 +38,7 @@ import { runMonthlySummary } from "../lib/runMonthlySummary.js";
 import { athleteAdherence, coachWeeklyCopy, COACH_WEEKLY_KIND, COACH_WEEKLY_TYPE } from "../lib/teamAdherence.js";
 import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
 import { billingStatus, athleteReminder, shouldPushToday } from "../src/lib/billing.js";
+import { retryPendingRevocations } from "../lib/icuRevoke.js";
 
 const STREAK_KIND = "streak_risk";
 const WEEKLY_KIND = "weekly_summary";
@@ -582,6 +583,13 @@ async function handleWatchSyncBackfill(req, res) {
         debug: { handler: "watch-sync", ...cronRuntimeDebug(), query },
       });
     }
+    let revokeRetry = null;
+    try {
+      revokeRetry = await retryPendingRevocations({ supabase, dry });
+    } catch (revokeErr) {
+      console.error("[watch-sync] revoke", revokeErr?.message || revokeErr);
+      revokeRetry = { ok: false, error: "revoke_retry_failed" };
+    }
     const result = await runWatchSyncBackfill({ supabase, todayYmd: today, dry });
     let keepalive;
     try {
@@ -592,6 +600,7 @@ async function handleWatchSyncBackfill(req, res) {
     return writeJson(res, 200, {
       ...result,
       keepalive,
+      revokeRetry,
       debug: {
         handler: "watch-sync",
         ...cronRuntimeDebug(),
