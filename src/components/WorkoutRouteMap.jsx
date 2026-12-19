@@ -3,7 +3,11 @@ import { MapContainer, TileLayer, Polyline, CircleMarker, Marker, useMap } from 
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "../lib/supabase";
-import { ZONE_COLORS, kmMarks, kmSplits, paceSegments, replayAt, segmentsUpTo, fmtClock } from "../lib/routeMap";
+import {
+  ZONE_COLORS, kmMarks, kmSplits, paceSegments, replayAt, segmentsUpTo, fmtClock,
+  MAP_STYLES, GRADE_BANDS, HR_BANDS, gradeSegments, hrSegments, elevationGain, kmRange, paceAround,
+} from "../lib/routeMap";
+import RouteProfile from "./RouteProfile";
 import { canRecordVideo, recordRouteVideo } from "../lib/routeVideo";
 import { shareBlobOrDownload } from "../lib/shareCard";
 import Icon from "./shared/Icon";
@@ -26,6 +30,22 @@ function FitBounds({ coords, fullscreen, enabled = true }) {
   }, [map, coords, fullscreen, enabled]);
   return null;
 }
+
+/** Encuadra un tramo (km elegido en los parciales). */
+function FocusBounds({ positions }) {
+  const map = useMap();
+  useEffect(() => {
+    if (!positions?.length) return;
+    const b = L.latLngBounds(positions);
+    if (b.isValid()) map.fitBounds(b, { padding: [40, 40], maxZoom: 17 });
+  }, [map, positions]);
+  return null;
+}
+
+const STYLE_KEY = "raf_map_style";
+const readStyle = () => {
+  try { return localStorage.getItem(STYLE_KEY) || "streets"; } catch { return "streets"; }
+};
 
 /** Durante la repetición, la cámara sigue al punto. */
 function FollowPoint({ point, active }) {
@@ -82,17 +102,46 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   const [replay, setReplay] = useState({ active: false, playing: false, progress: 0 });
   const [speed, setSpeed] = useState(2);
   const [video, setVideo] = useState({ busy: false, pct: 0, msg: "" });
+  const [styleId, setStyleId] = useState(readStyle);
+  const [colorBy, setColorBy] = useState("pace");
+  const [cursorIdx, setCursorIdx] = useState(null);
+  const [focusKm, setFocusKm] = useState(null);
   const rafRef = useRef(0);
 
   const canRequest = Boolean(w?.id && w?.athlete_id && w?.intervals_activity_id);
   const coords = useMemo(() => payload?.coords || [], [payload]);
   const dist = payload?.dist || null;
   const time = payload?.time || null;
+  const alt = payload?.alt || null;
+  const hr = payload?.hr || null;
+  const mapStyle = MAP_STYLES.find((m) => m.id === styleId) || MAP_STYLES[0];
+  const chooseStyle = (id) => {
+    setStyleId(id);
+    try { localStorage.setItem(STYLE_KEY, id); } catch { /* sin almacenamiento */ }
+  };
 
-  const segments = useMemo(() => paceSegments(coords, dist, time, { vdot }), [coords, dist, time, vdot]);
+  const paceSegs = useMemo(() => paceSegments(coords, dist, time, { vdot }), [coords, dist, time, vdot]);
+  const colorOptions = useMemo(() => [
+    { id: "pace", label: "Ritmo", ok: true },
+    { id: "hr", label: "Pulso", ok: Boolean(hr && dist) },
+    { id: "grade", label: "Pendiente", ok: Boolean(alt && dist) },
+  ].filter((o) => o.ok), [hr, alt, dist]);
+  const colorMode = colorOptions.some((o) => o.id === colorBy) ? colorBy : "pace";
+  const segments = useMemo(() => {
+    if (colorMode === "hr") return hrSegments(coords, dist, hr, w?.athlete_max_hr);
+    if (colorMode === "grade") return gradeSegments(coords, dist, alt);
+    return paceSegs;
+  }, [colorMode, coords, dist, hr, alt, paceSegs, w?.athlete_max_hr]);
+  const elev = useMemo(() => elevationGain(alt), [alt]);
+  const focus = useMemo(() => {
+    if (focusKm == null || !dist) return null;
+    const r = kmRange(dist, focusKm);
+    return r ? { ...r, positions: coords.slice(r.from, r.to + 1) } : null;
+  }, [focusKm, dist, coords]);
+  const cursorPoint = cursorIdx != null && coords[cursorIdx] ? coords[cursorIdx] : null;
   const marks = useMemo(() => (dist ? kmMarks(coords, dist) : []), [coords, dist]);
   const splits = useMemo(() => (dist && time ? kmSplits(dist, time) : []), [dist, time]);
-  const usedZones = useMemo(() => [...new Set(segments.map((s) => s.zone))].sort(), [segments]);
+  const usedZones = useMemo(() => [...new Set(segments.map((s) => s.zone))].sort((a, b) => a - b), [segments]);
   const hasPace = Boolean(dist && time);
 
   const fastest = useMemo(() => {
@@ -170,7 +219,8 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
 
   const extraStats = [
     { label: "FC máx", value: w?.actual_max_hr != null ? `${w.actual_max_hr} lpm` : null },
-    { label: "Desnivel", value: w?.actual_elevation_m != null ? `${w.actual_elevation_m} m` : null },
+    { label: "Desnivel +", value: w?.actual_elevation_m != null ? `${w.actual_elevation_m} m` : (elev ? `${elev.up} m` : null) },
+    { label: "Altitud", value: elev ? `${elev.min}–${elev.max} m` : null },
     { label: "Km más rápido", value: fastest ? `${fmtPaceS(fastest)}/km` : null },
   ].filter((s) => s.value);
 
@@ -212,6 +262,8 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
         coords: Array.isArray(data.coords) ? data.coords : [],
         dist: Array.isArray(data.dist) ? data.dist : null,
         time: Array.isArray(data.time) ? data.time : null,
+        alt: Array.isArray(data.alt) ? data.alt : null,
+        hr: Array.isArray(data.hr) ? data.hr : null,
         reason: data.reason || null,
         message: data.message || null,
       };
@@ -289,9 +341,11 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                   attributionControl
                 >
                   <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                    className="pf-route-tiles"
+                    key={mapStyle.id}
+                    attribution={mapStyle.attribution}
+                    url={mapStyle.url}
+                    maxZoom={mapStyle.maxZoom}
+                    className={mapStyle.id === "streets" ? "pf-route-tiles" : "pf-route-tiles-raw"}
                   />
                   {/* Borde oscuro bajo el trazo para que se lea sobre cualquier fondo */}
                   <Polyline positions={coords} pathOptions={{ color: "#0f172a", weight: 8, opacity: at ? 0.15 : 0.35, lineCap: "round", lineJoin: "round" }} interactive={false} />
@@ -316,7 +370,17 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                       <CircleMarker center={at.point} radius={8} pathOptions={{ color: "#fff", weight: 3, fillColor: "#f97316", fillOpacity: 1 }} interactive={false} />
                     </>
                   ) : null}
-                  <FitBounds coords={coords} fullscreen={fullscreen} enabled={!replay.active} />
+                  {focus && !at ? (
+                    <>
+                      <Polyline positions={focus.positions} pathOptions={{ color: "#fff", weight: 12, opacity: 0.95, lineCap: "round", lineJoin: "round" }} interactive={false} />
+                      <Polyline positions={focus.positions} pathOptions={{ color: "#0f172a", weight: 6, opacity: 1, lineCap: "round", lineJoin: "round" }} interactive={false} />
+                      <FocusBounds positions={focus.positions} />
+                    </>
+                  ) : null}
+                  {cursorPoint && !at ? (
+                    <CircleMarker center={cursorPoint} radius={8} pathOptions={{ color: "#fff", weight: 3, fillColor: "#0ea5e9", fillOpacity: 1 }} interactive={false} />
+                  ) : null}
+                  <FitBounds coords={coords} fullscreen={fullscreen} enabled={!replay.active && !focus} />
                   <FollowPoint point={at?.point} active={Boolean(at && replay.playing)} />
                 </MapContainer>
                 {at ? (
@@ -326,6 +390,11 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                     <div><span>RITMO</span><b>{fmtPaceS(at.paceS).replace("/km", "")}</b></div>
                   </div>
                 ) : null}
+                <div className="pf-route-styles" role="group" aria-label="Tipo de mapa">
+                  {MAP_STYLES.map((m) => (
+                    <button key={m.id} type="button" aria-pressed={mapStyle.id === m.id} onClick={() => chooseStyle(m.id)}>{m.label}</button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   className="pf-route-fs"
@@ -359,6 +428,21 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                 ) : null}
               </div>
 
+              {dist && (alt || hr) ? (
+                <RouteProfile
+                  dist={dist}
+                  alt={alt}
+                  hr={hr}
+                  cursorIdx={at ? at.idx : cursorIdx}
+                  paceS={(() => {
+                    const i = at ? at.idx : cursorIdx;
+                    return i != null && time ? fmtPaceS(paceAround(dist, time, i)) : null;
+                  })()}
+                  focus={focus}
+                  onCursor={setCursorIdx}
+                />
+              ) : null}
+
               {canRecordVideo() ? (
                 <div className="pf-route-video">
                   <button type="button" className="pf-btn" onClick={makeVideo} disabled={video.busy}>
@@ -370,8 +454,24 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                 </div>
               ) : null}
 
-              <div className="pf-route-legend" aria-label="Leyenda de ritmo">
-                {hasPace ? (
+              {colorOptions.length > 1 ? (
+                <div className="pf-seg pf-route-colorby" role="group" aria-label="Colorear el trazo por">
+                  {colorOptions.map((o) => (
+                    <button key={o.id} type="button" aria-pressed={colorMode === o.id} onClick={() => setColorBy(o.id)}>{o.label}</button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="pf-route-legend" aria-label="Leyenda del trazo">
+                {colorMode !== "pace" ? (
+                  <>
+                    {usedZones.map((z) => {
+                      const b = (colorMode === "hr" ? HR_BANDS : GRADE_BANDS)[z];
+                      return <span key={z} className="pf-route-chip"><i style={{ background: b.color }} />{b.label}</span>;
+                    })}
+                    <span className="pf-route-chip"><i className="dot start" />Inicio</span>
+                    <span className="pf-route-chip"><i className="dot end" />Fin</span>
+                  </>
+                ) : hasPace ? (
                   <>
                     {usedZones.map((z) => (
                       <span key={z} className="pf-route-chip">
@@ -400,17 +500,23 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
 
               {splits.length > 1 ? (
                 <div className="pf-route-splits">
-                  <div className="pf-route-splits-title">Parciales por km</div>
+                  <div className="pf-route-splits-title">Parciales por km <span>· toca uno para verlo en el mapa</span></div>
                   {splits.map((s) => {
                     const span = slowest && fastest && slowest > fastest ? slowest - fastest : 1;
                     const pct = s.paceS ? 35 + (65 * (slowest - s.paceS)) / span : 0;
                     const best = !s.partial && s.paceS === fastest;
                     return (
-                      <div key={s.km} className={`pf-split${best ? " is-best" : ""}`}>
+                      <button
+                        key={s.km}
+                        type="button"
+                        className={`pf-split${best ? " is-best" : ""}${focusKm === Math.ceil(s.km) ? " is-focus" : ""}`}
+                        aria-pressed={focusKm === Math.ceil(s.km)}
+                        onClick={() => setFocusKm((k) => (k === Math.ceil(s.km) ? null : Math.ceil(s.km)))}
+                      >
                         <span className="km">{s.partial ? `${String(s.km).replace(".", ",")}` : s.km}</span>
                         <span className="bar"><i style={{ width: `${Math.max(8, Math.min(100, pct))}%` }} /></span>
                         <span className="pace">{fmtPaceS(s.paceS)}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>

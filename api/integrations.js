@@ -1012,12 +1012,12 @@ async function actionActivityMap(res, athleteId, workoutId) {
 
   const r = await icuFetch(
     conn,
-    `/activity/${encodeURIComponent(w.intervals_activity_id)}/streams?types=latlng,distance,time`
+    `/activity/${encodeURIComponent(w.intervals_activity_id)}/streams?types=latlng,distance,time,altitude,heartrate`
   );
   if (!r.ok) {
     return jsonError(res, 502, `intervals.icu no respondio (${r.status})`);
   }
-  const { coords, dist, time } = parseIcuStreams(r.data, { maxPoints: 2000 });
+  const { coords, dist, time, alt, hr } = parseIcuStreams(r.data, { maxPoints: 2000 });
 
   if (!coords.length) {
     return res.status(200).json({
@@ -1034,6 +1034,8 @@ async function actionActivityMap(res, athleteId, workoutId) {
     coords,
     dist,
     time,
+    alt,
+    hr,
     count: coords.length,
     activity_id: w.intervals_activity_id,
   });
