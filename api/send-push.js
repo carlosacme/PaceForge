@@ -672,8 +672,8 @@ async function sendPaymentReminders(supabase, { today, dry }) {
     .from("athlete_billing").select("athlete_id,amount,currency,due_day,remind_days,active,since_period").eq("active", true);
   if (error || !bills?.length) return { sent: 0 };
   const ids = bills.map((b) => String(b.athlete_id));
-  const since = `${String(addDaysYmd(today, -70)).slice(0, 7)}`;
-  const { data: pays } = await supabase.from("athlete_payments").select("athlete_id,period").in("athlete_id", ids).gte("period", since);
+  const since = addDaysYmd(today, -100);
+  const { data: pays } = await supabase.from("athlete_payments").select("athlete_id,payment_date,status").in("athlete_id", ids).gte("payment_date", since);
   const paysBy = new Map();
   for (const p of pays || []) {
     const k = String(p.athlete_id);

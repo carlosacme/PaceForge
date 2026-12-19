@@ -835,7 +835,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           />
           <IntakeSummary athleteId={athlete?.id} />
           <CoachPrivateNotes athleteId={athlete?.id} coachId={coachId} />
-          <BillingCard athleteId={athlete?.id} notify={notify} />
+          <BillingCard athleteId={athlete?.id} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
           <Suspense fallback={null}><RunningFormHistory athleteId={athlete?.id} compact /></Suspense>
           <IntensityDistribution athleteId={athlete?.id} enabled={watchOn} />
           {adjustReq ? (

@@ -11,9 +11,11 @@ export default function AthleteBillingBanner({ athleteId }) {
     if (!athleteId) return undefined;
     Promise.all([
       supabase.from("athlete_billing").select("amount,currency,due_day,remind_days,active,since_period").eq("athlete_id", athleteId).maybeSingle(),
-      supabase.from("athlete_payments").select("period").eq("athlete_id", athleteId).order("period", { ascending: false }).limit(3),
+      // athlete_payments no es legible por el atleta: solo sus fechas, vía RPC.
+      supabase.rpc("my_payment_dates", { p_athlete_id: athleteId }),
     ]).then(([b, p]) => {
-      if (alive) setSt({ id: athleteId, billing: b.error ? null : b.data, payments: p.data || [] });
+      // Sin RPC no se puede saber si pagó: mejor no mostrar nada que avisar mal.
+      if (alive) setSt({ id: athleteId, billing: b.error || p.error ? null : b.data, payments: p.data || [] });
     }, () => {});
     return () => { alive = false; };
   }, [athleteId]);

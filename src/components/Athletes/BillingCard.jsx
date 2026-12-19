@@ -12,22 +12,19 @@ const STATE_UI = {
 
 /**
  * Cuota mensual del atleta (lo que el coach le cobra por fuera de la app):
- * configurarla, marcar pagos y ver si está al día. El atleta recibe un aviso
- * antes del vencimiento.
+ * configurarla y ver si está al día según los pagos registrados. El atleta
+ * recibe un aviso antes del vencimiento.
  */
-export default function BillingCard({ athleteId, notify }) {
-  const [st, setSt] = useState({ id: null, billing: null, payments: [], loaded: false, missing: false });
+export default function BillingCard({ athleteId, notify, payments = [], onRegisterPayment = null }) {
+  const [st, setSt] = useState({ id: null, billing: null, loaded: false, missing: false });
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ amount: "", due_day: 5, remind_days: 3, currency: "COP" });
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!athleteId) return;
-    const [{ data: b, error: bErr }, { data: p }] = await Promise.all([
-      supabase.from("athlete_billing").select("*").eq("athlete_id", athleteId).maybeSingle(),
-      supabase.from("athlete_payments").select("id, period, amount, paid_at").eq("athlete_id", athleteId).order("period", { ascending: false }).limit(12),
-    ]);
-    setSt({ id: athleteId, billing: bErr ? null : (b || null), payments: p || [], loaded: true, missing: Boolean(bErr) });
+    const { data: b, error: bErr } = await supabase.from("athlete_billing").select("*").eq("athlete_id", athleteId).maybeSingle();
+    setSt({ id: athleteId, billing: bErr ? null : (b || null), loaded: true, missing: Boolean(bErr) });
   }, [athleteId]);
 
   useEffect(() => {
@@ -39,7 +36,7 @@ export default function BillingCard({ athleteId, notify }) {
 
   if (!st.loaded || st.id !== athleteId || st.missing) return null;
   const today = formatLocalYMD(new Date());
-  const status = billingStatus(st.billing, st.payments, today);
+  const status = billingStatus(st.billing, payments, today);
 
   const startEdit = () => {
     const b = st.billing;
@@ -55,19 +52,6 @@ export default function BillingCard({ athleteId, notify }) {
     setBusy(false);
     if (error) { notify?.(`No se pudo guardar: ${error.message}`); return; }
     setEditing(false);
-    void load();
-  };
-  const markPaid = async (period) => {
-    setBusy(true);
-    const { error } = await supabase.from("athlete_payments").insert({ athlete_id: athleteId, period, amount: st.billing?.amount ?? null });
-    setBusy(false);
-    if (error) { notify?.(`No se pudo registrar el pago: ${error.message}`); return; }
-    void load();
-  };
-  const undo = async (id) => {
-    setBusy(true);
-    await supabase.from("athlete_payments").delete().eq("id", id);
-    setBusy(false);
     void load();
   };
   const toggleActive = async () => {
@@ -112,31 +96,22 @@ export default function BillingCard({ athleteId, notify }) {
               {st.billing ? <button type="button" className="pf-btn" onClick={() => setEditing(false)}>Cancelar</button> : null}
               <button type="button" className="pf-btn-primary" disabled={busy} onClick={save}>{busy ? "Guardando…" : "Guardar cuota"}</button>
             </div>
-            <div className="hint">El cobro lo haces tú (transferencia, Nequi, efectivo…). La app lleva la cuenta y le recuerda al atleta.</div>
+            <div className="hint">Se cobra desde este mes. Los pagos se registran en «Pagos», como siempre; la app los cruza con la cuota y le recuerda al atleta antes del vencimiento.</div>
           </div>
         ) : (
           <>
-            {status && status.state !== "paid" ? (
+            {status && status.state !== "paid" && status.state !== "upcoming" ? (
               <div className="pf-billing-now">
                 <span>
                   {status.state === "overdue"
                     ? `${periodLabel(status.period)}: venció hace ${status.daysLate} ${status.daysLate === 1 ? "día" : "días"}`
                     : `${periodLabel(status.period)}: vence en ${status.daysLeft} ${status.daysLeft === 1 ? "día" : "días"}`}
                 </span>
-                <button type="button" className="pf-btn-primary" disabled={busy} onClick={() => markPaid(status.period)}>Marcar {periodLabel(status.period)} pagado</button>
+                {onRegisterPayment ? <button type="button" className="pf-btn-primary" onClick={onRegisterPayment}>Registrar pago</button> : null}
               </div>
             ) : null}
-            {st.payments.length ? (
-              <div className="pf-billing-list">
-                {st.payments.slice(0, 6).map((p) => (
-                  <div key={p.id}>
-                    <span>✓ {periodLabel(p.period)} {p.period.slice(0, 4)}</span>
-                    <span className="d">{new Date(p.paid_at).toLocaleDateString("es", { day: "numeric", month: "short" })}</span>
-                    <button type="button" className="pf-route-link" disabled={busy} onClick={() => undo(p.id)}>Deshacer</button>
-                  </div>
-                ))}
-              </div>
-            ) : <div className="hint">Aún no hay pagos registrados.</div>}
+            {status?.state === "paid" ? <div className="hint">✓ {periodLabel(status.period)} pagado.</div> : null}
+            {status?.state === "upcoming" ? <div className="hint">Próximo vencimiento: {periodLabel(status.period)} {status.due.slice(8)} (en {status.daysLeft} días).</div> : null}
             <div className="row">
               <button type="button" className="pf-btn" onClick={startEdit}>Editar</button>
               <button type="button" className="pf-btn" disabled={busy} onClick={toggleActive}>{st.billing.active === false ? "Reactivar" : "Pausar cobro"}</button>

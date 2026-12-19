@@ -29,26 +29,60 @@ export function fmtMoney(amount, currency = "COP") {
   }
 }
 
+const addDaysYmd = (ymd, n) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+};
+function nextPeriod(period) {
+  const [y, m] = period.split("-").map(Number);
+  return m === 12 ? `${y + 1}-01` : `${y}-${pad(m + 1)}`;
+}
+/** Un pago cuenta desde ~20 días antes del vencimiento de su mes. */
+export const EARLY_DAYS = 20;
+
 /**
- * @param {{amount, currency, due_day, remind_days, active}} billing
- * @param {Array<{period}>} payments
+ * Períodos cubiertos por los pagos (tabla athlete_payments: payment_date,
+ * status). Cada pago no rechazado cubre el primer mes pendiente cuya ventana
+ * ya abrió (vencimiento − 20 días): así un pago del 28 de noviembre cubre la
+ * cuota que vence el 5 de diciembre, y uno atrasado cubre el mes que debía.
+ */
+export function paidPeriods(billing, payments, todayYmd) {
+  const first = billing.since_period || periodOf(todayYmd);
+  const last = nextPeriod(periodOf(todayYmd));
+  const periods = [];
+  for (let p = first; p <= last; p = nextPeriod(p)) periods.push(p);
+  const dates = (payments || [])
+    .filter((x) => x && x.status !== "rejected" && x.payment_date)
+    .map((x) => String(x.payment_date).slice(0, 10))
+    .filter((d) => d >= addDaysYmd(dueYmd(first, billing.due_day), -EARLY_DAYS))
+    .sort();
+  const paid = new Set();
+  for (const d of dates) {
+    const target = periods.find((p) => !paid.has(p) && addDaysYmd(dueYmd(p, billing.due_day), -EARLY_DAYS) <= d);
+    if (target) paid.add(target);
+  }
+  return paid;
+}
+
+/**
+ * @param {{amount, currency, due_day, remind_days, active, since_period}} billing
+ * @param {Array<{payment_date, status}>} payments
  * @param {string} todayYmd
  */
 export function billingStatus(billing, payments, todayYmd) {
   if (!billing || billing.active === false) return null;
-  const paidSet = new Set((payments || []).map((p) => p.period));
+  const paidSet = paidPeriods(billing, payments, todayYmd);
   const period = periodOf(todayYmd);
   const due = dueYmd(period, billing.due_day);
   const remind = Number(billing.remind_days ?? 3);
   const prev = prevPeriod(period);
   const prevDue = dueYmd(prev, billing.due_day);
-  // Debe el mes anterior (y ya había empezado a cobrarse): manda.
+  // Debe el mes anterior (y ya se le cobraba): manda.
   const owesPrev = !paidSet.has(prev) && billing.since_period && prev >= billing.since_period;
   if (owesPrev) {
     return { state: "overdue", period: prev, due: prevDue, daysLate: daysBetween(prevDue, todayYmd), label: periodLabel(prev) };
   }
   if (paidSet.has(period)) return { state: "paid", period, due, label: periodLabel(period) };
-  if (billing.since_period && period < billing.since_period) return { state: "upcoming", period, due, label: periodLabel(period), daysLeft: daysBetween(todayYmd, due) };
   const left = daysBetween(todayYmd, due);
   if (left < 0) return { state: "overdue", period, due, daysLate: -left, label: periodLabel(period) };
   if (left <= remind) return { state: "due_soon", period, due, daysLeft: left, label: periodLabel(period) };

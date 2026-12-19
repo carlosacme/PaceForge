@@ -210,11 +210,11 @@ function Dashboard({
           .select("athlete_id, amount, currency, due_day, remind_days, active, since_period")
           .eq("active", true);
         if (!bErr && bData?.length) {
-          const since = new Date(Date.now() - 70 * 86400000).toISOString().slice(0, 7);
+          const since = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
           const { data: pData } = await supabase
             .from("athlete_payments")
-            .select("athlete_id, period")
-            .gte("period", since);
+            .select("athlete_id, payment_date, status")
+            .gte("payment_date", since);
           setBillingRows({ billing: bData, payments: pData || [] });
         } else {
           setBillingRows({ billing: null, payments: null });
