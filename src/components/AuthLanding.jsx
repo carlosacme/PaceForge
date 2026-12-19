@@ -14,6 +14,7 @@ import {
   acceptPendingInvitationIfAny,
   isAuthLockContentionError,
   withAuthLockRetry,
+  PASSWORD_MIN_LENGTH,
 } from "./shared/appShared";
 
 /**
@@ -176,6 +177,10 @@ export default function AuthLanding({
       const emailDomain = authEmail.trim().toLowerCase().split("@")[1];
       if (!emailRegex.test(authEmail.trim()) || blockedDomains.includes(emailDomain)) {
         setAuthError("Por favor ingresa un correo electrónico válido.");
+        return;
+      }
+      if (authPassword.trim().length < PASSWORD_MIN_LENGTH) {
+        setAuthError(`La contraseña debe tener al menos ${PASSWORD_MIN_LENGTH} caracteres.`);
         return;
       }
       if (!termsAccepted) {
@@ -790,7 +795,7 @@ export default function AuthLanding({
                       type="password"
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      placeholder="••••••••"
+                      placeholder={`Mínimo ${PASSWORD_MIN_LENGTH} caracteres`}
                       autoComplete="new-password"
                       style={inputBase}
                     />

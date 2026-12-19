@@ -124,7 +124,7 @@ export const userFacingError = (err, fallback = "Algo salió mal. Inténtalo de 
     return "Ese correo ya tiene una cuenta.";
   }
   if (msg.includes("password") && (msg.includes("weak") || msg.includes("least") || msg.includes("short"))) {
-    return "La contraseña es demasiado corta o débil. Usa al menos 6 caracteres.";
+    return `La contraseña es demasiado corta o débil. Usa al menos ${PASSWORD_MIN_LENGTH} caracteres.`;
   }
   if (msg.includes("rate limit") || msg.includes("too many") || msg.includes("over_email_send_rate_limit")) {
     return "Demasiados intentos. Espera un momento e inténtalo de nuevo.";
