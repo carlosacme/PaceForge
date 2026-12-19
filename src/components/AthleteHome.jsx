@@ -14,6 +14,7 @@ import BrandMark from "./shared/BrandMark";
 import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import NotFeelingModal from "./AthleteHome/NotFeelingModal";
+import AthleteBillingBanner from "./AthleteHome/AthleteBillingBanner";
 import IntakeModal from "./AthleteHome/IntakeModal";
 import ReadinessCard from "./shared/ReadinessCard";
 import IntensityDistribution from "./shared/IntensityDistribution";
@@ -919,6 +920,7 @@ export default function AthleteHome({ profile }) {
       {watchConnected === true && !loading ? (
         <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="athlete" />
       ) : null}
+      {athleteInfo?.id && !athleteNeedsCoachLink ? <AthleteBillingBanner athleteId={athleteInfo.id} /> : null}
       <AthleteNextWorkoutCard
         hideEmpty={athleteNeedsCoachLink || athleteNotRegistered}
         workouts={workouts}
@@ -1034,6 +1036,7 @@ export default function AthleteHome({ profile }) {
         onOpenNot100={workoutOverlays.openNot100}
         onOpenBriefing={workoutOverlays.openBriefing}
         onStartGuided={setGuidedWorkout}
+        athleteId={athleteNotRegistered ? null : (athleteInfo?.id ?? null)}
         watchConnected={watchConnected}
         onSyncWatch={syncWatchNow}
         syncingWatch={syncingWatch}

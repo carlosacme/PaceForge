@@ -6,6 +6,8 @@ import { analyzeRunningForm, reportToMessage, LM } from "../../lib/runningForm";
 import { EXERCISE_BY_ID } from "../../lib/exercises/catalog";
 import { supabase } from "../../lib/supabase";
 import { sendChatPushNotification } from "../shared/appShared";
+import { analysisRow } from "../../lib/runningFormHistory";
+import RunningFormHistory from "./RunningFormHistory";
 
 const MP_VERSION = "1.5.0";
 const WASM_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
@@ -87,6 +89,7 @@ export default function RunningFormAnalysis({ athleteId = null, coachId = null, 
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const [sending, setSending] = useState(false);
+  const [histKey, setHistKey] = useState(0);
   const cancelRef = useRef(false);
   const urlRef = useRef(null);
 
@@ -138,6 +141,11 @@ export default function RunningFormAnalysis({ athleteId = null, coachId = null, 
       setShot(snapshot(video, mid.lm, rep.side));
       setReport(rep);
       setStage("result");
+      // Historial: se guardan solo las métricas (el video no sale del teléfono).
+      if (athleteId) {
+        supabase.from("running_form_analyses").insert(analysisRow(rep, { athleteId, heightCm: height }))
+          .then(({ error: e }) => { if (!e) setHistKey((k) => k + 1); }, () => {});
+      }
     } catch (e) {
       if (cancelRef.current) return;
       const msg = String(e?.message || e);
@@ -207,6 +215,7 @@ export default function RunningFormAnalysis({ athleteId = null, coachId = null, 
                 <button type="button" className="pf-btn-primary" style={{ flex: 1, minHeight: 48 }} onClick={() => pick(true)}>🎥 Grabar video</button>
                 <button type="button" className="pf-btn" style={{ flex: 1, minHeight: 48 }} onClick={() => pick(false)}>Subir un video</button>
               </div>
+              {athleteId ? <RunningFormHistory athleteId={athleteId} refreshKey={histKey} /> : null}
               <div className="pf-ex-note" style={{ color: "#475569", background: "#f1f5f9" }}>
                 El video no sale de tu teléfono. Es una estimación de cámara, no un laboratorio: úsala para ver tendencias y hablarlo con tu coach.
               </div>
@@ -270,6 +279,7 @@ export default function RunningFormAnalysis({ athleteId = null, coachId = null, 
                 ) : null}
                 <button type="button" className="pf-btn" style={{ flex: 1, minHeight: 46 }} onClick={() => setStage("intro")}>Analizar otro video</button>
               </div>
+              {athleteId ? <RunningFormHistory athleteId={athleteId} refreshKey={histKey} /> : null}
             </>
           ) : null}
         </div>

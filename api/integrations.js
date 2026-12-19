@@ -58,6 +58,7 @@ import { workoutWatchSig } from "../src/lib/watchSync.js";
 import { readStructure } from "../src/lib/workoutStructure.js";
 import { parseIcuStreams } from "../lib/icuStreams.js";
 import { weeklyZoneDistribution } from "../lib/zoneDistribution.js";
+import { buildIcs, icsToken, verifyIcsToken } from "../lib/icsCalendar.js";
 import { resolveTargetVdotAfterTest } from "../src/lib/vdot.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL;
@@ -1029,6 +1030,27 @@ async function actionActivityMap(res, athleteId, workoutId) {
     });
   }
 
+  // FC máx para las zonas del mapa: la del perfil (prueba/evaluación) o, si no
+  // hay, la más alta registrada en el último año.
+  let maxHr = null;
+  if (hr) {
+    try {
+      const a = await sb(`athletes?id=eq.${encodeURIComponent(athleteId)}&select=fc_max`);
+      maxHr = Number(a?.[0]?.fc_max) > 100 ? Number(a[0].fc_max) : null;
+      if (!maxHr) {
+        const since = new Date(Date.now() - 365 * 86400000).toISOString().slice(0, 10);
+        const top = await sb(
+          `workouts?athlete_id=eq.${encodeURIComponent(athleteId)}&scheduled_date=gte.${since}&actual_max_hr=not.is.null&select=actual_max_hr&order=actual_max_hr.desc&limit=3`
+        );
+        // La segunda más alta: un pico suelto del sensor no infla las zonas.
+        const vals = (top || []).map((r) => Number(r.actual_max_hr)).filter((v) => v > 100 && v < 230);
+        maxHr = vals.length >= 2 ? vals[1] : vals[0] || null;
+      }
+    } catch {
+      maxHr = null;
+    }
+  }
+
   return res.status(200).json({
     ok: true,
     coords,
@@ -1036,6 +1058,7 @@ async function actionActivityMap(res, athleteId, workoutId) {
     time,
     alt,
     hr,
+    max_hr: maxHr,
     count: coords.length,
     activity_id: w.intervals_activity_id,
   });
@@ -1256,6 +1279,37 @@ async function handleIcuWebhook(req, res) {
 }
 
 /* ---------- Handler ---------- */
+/* ---------- Calendario .ics (suscripción desde el celular) ---------- */
+const ICS_SECRET = () => process.env.ICS_SECRET || `ics|${SERVICE_KEY}`;
+const APP_URL = () => process.env.APP_URL || "https://www.runningapexflow.com";
+
+/** GET público con token firmado: devuelve el plan del atleta en .ics. */
+async function handleIcsFeed(req, res) {
+  const raw = String(req.query?.t || "").replace(/\.ics$/i, "");
+  const athleteId = verifyIcsToken(raw, ICS_SECRET());
+  if (!athleteId) return res.status(404).send("Calendario no encontrado");
+  const from = new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10);
+  const to = new Date(Date.now() + 200 * 86400000).toISOString().slice(0, 10);
+  const [ath, rows] = await Promise.all([
+    sb(`athletes?id=eq.${encodeURIComponent(athleteId)}&select=name`),
+    sb(`workouts?athlete_id=eq.${encodeURIComponent(athleteId)}&scheduled_date=gte.${from}&scheduled_date=lte.${to}` +
+      "&select=id,scheduled_date,title,type,total_km,duration_min,structure,description,done,generated_with_vdot&order=scheduled_date.asc&limit=600"),
+  ]);
+  if (!ath?.[0]) return res.status(404).send("Calendario no encontrado");
+  const body = buildIcs(rows || [], { athleteName: ath[0].name || "", appUrl: APP_URL() });
+  res.setHeader("Content-Type", "text/calendar; charset=utf-8");
+  res.setHeader("Content-Disposition", 'inline; filename="entrenos.ics"');
+  res.setHeader("Cache-Control", "public, max-age=900");
+  return res.status(200).send(body);
+}
+
+/** Enlace privado del atleta (solo él o su coach). */
+function actionIcsLink(res, athleteId) {
+  const token = icsToken(athleteId, ICS_SECRET());
+  const https = `${APP_URL()}/api/calendar/${token}.ics`;
+  return res.status(200).json({ ok: true, url: https, webcal: https.replace(/^https?:/, "webcal:") });
+}
+
 export default async function handler(req, res) {
   if (!SUPABASE_URL || !SERVICE_KEY) {
     return jsonError(res, 500, "Faltan SUPABASE_URL o SUPABASE_SERVICE_ROLE_KEY");
@@ -1273,6 +1327,16 @@ export default async function handler(req, res) {
   // con el 'secret' que viene en el body, verificado dentro del handler.
   if (qAction === "icu-webhook") {
     return handleIcuWebhook(req, res);
+  }
+
+  // Feed .ics: GET sin sesión, autenticado por el token firmado del enlace.
+  if (qAction === "ics") {
+    try {
+      return await handleIcsFeed(req, res);
+    } catch (e) {
+      console.error("[ics]", e.message);
+      return res.status(500).send("Error generando el calendario");
+    }
   }
 
   // A partir de aqui, todo exige POST + JWT (como hoy)
@@ -1308,6 +1372,7 @@ export default async function handler(req, res) {
       case "oauth-start":   return await actionOauthStart(res, athlete_id, user.id);
       case "wellness":      return await actionWellness(res, athlete_id);
       case "zones":         return await actionZones(res, athlete_id);
+      case "ics-link":      return actionIcsLink(res, athlete_id);
       default:              return jsonError(res, 400, `Acción no soportada: ${action}`);
     }
   } catch (err) {

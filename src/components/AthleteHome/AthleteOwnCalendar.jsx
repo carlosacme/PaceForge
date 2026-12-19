@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef } from "react";
 import Icon from "../shared/Icon";
+const PhoneCalendarModal = lazy(() => import("../shared/PhoneCalendarModal"));
 import ShareWorkoutModal from "../shared/ShareWorkoutModal";
 import { guidedStepsFromWorkout } from "../../lib/exercises/routines";
 import { doneActions } from "../../lib/doneActions";
@@ -40,8 +41,10 @@ export default function AthleteOwnCalendar({
   onSyncWatch = null,
   syncingWatch = false,
   athleteName = "",
+  athleteId = null,
 }) {
   const [shareWorkout, setShareWorkout] = useState(null);
+  const [phoneCalOpen, setPhoneCalOpen] = useState(false);
   const [calendarViewMonth, setCalendarViewMonth] = useState(() => {
     const n = new Date();
     return { y: n.getFullYear(), m: n.getMonth() };
@@ -189,6 +192,21 @@ export default function AthleteOwnCalendar({
             >
               {syncingWatch ? "Sincronizando…" : "⟳ Sincronizar reloj"}
             </button>
+          ) : null}
+          {athleteId ? (
+            <button
+              type="button"
+              onClick={() => setPhoneCalOpen(true)}
+              title="Ver tus entrenos en el calendario de tu celular"
+              style={{ minHeight: 34, padding: "0 12px", borderRadius: 8, border: "1px solid #e2e8f0", background: "#fff", color: "#0f172a", fontFamily: "inherit", fontWeight: 800, fontSize: ".72em", cursor: "pointer", whiteSpace: "nowrap" }}
+            >
+              📅 En mi celular
+            </button>
+          ) : null}
+          {phoneCalOpen ? (
+            <Suspense fallback={null}>
+              <PhoneCalendarModal athleteId={athleteId} onClose={() => setPhoneCalOpen(false)} />
+            </Suspense>
           ) : null}
           <div style={{ display: calView === "month" ? "flex" : "none", gap: 8, alignItems: "center" }}>
             <button type="button" onClick={() => setCalendarViewMonth(({ y, m }) => (m === 0 ? { y: y - 1, m: 11 } : { y, m: m - 1 }))} style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: "6px 10px", color: "#0f172a", fontWeight: 700, cursor: "pointer", fontFamily: "inherit", fontSize: ".78em" }}>←</button>

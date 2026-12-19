@@ -8,6 +8,7 @@
     { "source": "/api/eliminar-cuenta", "destination": "/eliminar-cuenta.html" },
     { "source": "/oauth/intervals/callback", "destination": "/api/integrations?action=oauth-callback" },
     { "source": "/api/intervals/webhook", "destination": "/api/integrations?action=icu-webhook" },
+    { "source": "/api/calendar/:token", "destination": "/api/integrations?action=ics&t=:token" },
     { "source": "/(.*)", "destination": "/index.html" }
   ],
   "crons": [

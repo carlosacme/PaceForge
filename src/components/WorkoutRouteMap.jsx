@@ -128,10 +128,10 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   ].filter((o) => o.ok), [hr, alt, dist]);
   const colorMode = colorOptions.some((o) => o.id === colorBy) ? colorBy : "pace";
   const segments = useMemo(() => {
-    if (colorMode === "hr") return hrSegments(coords, dist, hr, w?.athlete_max_hr);
+    if (colorMode === "hr") return hrSegments(coords, dist, hr, payload?.maxHr);
     if (colorMode === "grade") return gradeSegments(coords, dist, alt);
     return paceSegs;
-  }, [colorMode, coords, dist, hr, alt, paceSegs, w?.athlete_max_hr]);
+  }, [colorMode, coords, dist, hr, alt, paceSegs, payload?.maxHr]);
   const elev = useMemo(() => elevationGain(alt), [alt]);
   const focus = useMemo(() => {
     if (focusKm == null || !dist) return null;
@@ -264,6 +264,7 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
         time: Array.isArray(data.time) ? data.time : null,
         alt: Array.isArray(data.alt) ? data.alt : null,
         hr: Array.isArray(data.hr) ? data.hr : null,
+        maxHr: Number(data.max_hr) > 100 ? Number(data.max_hr) : null,
         reason: data.reason || null,
         message: data.message || null,
       };
@@ -468,6 +469,9 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                       const b = (colorMode === "hr" ? HR_BANDS : GRADE_BANDS)[z];
                       return <span key={z} className="pf-route-chip"><i style={{ background: b.color }} />{b.label}</span>;
                     })}
+                    {colorMode === "hr" ? (
+                      <span className="pf-route-chip">{payload?.maxHr ? `Según FC máx ${payload.maxHr}` : "Zonas aprox. (sin FC máx)"}</span>
+                    ) : null}
                     <span className="pf-route-chip"><i className="dot start" />Inicio</span>
                     <span className="pf-route-chip"><i className="dot end" />Fin</span>
                   </>
