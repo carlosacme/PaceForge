@@ -88,6 +88,7 @@ function Dashboard({
   const [historyWorkouts, setHistoryWorkouts] = useState(null);
   const [upcomingRaces, setUpcomingRaces] = useState(null);
   const [adjustRequests, setAdjustRequests] = useState([]);
+  const [billingRows, setBillingRows] = useState({ billing: null, payments: null });
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -202,6 +203,22 @@ function Dashboard({
           .select("id, athlete_id, reason, days, note, created_at")
           .eq("status", "pending");
         setAdjustRequests(aqData || []);
+
+        // Cuotas (tablas nuevas: best effort; RLS limita a sus atletas).
+        const { data: bData, error: bErr } = await supabase
+          .from("athlete_billing")
+          .select("athlete_id, amount, currency, due_day, remind_days, active, since_period")
+          .eq("active", true);
+        if (!bErr && bData?.length) {
+          const since = new Date(Date.now() - 100 * 86400000).toISOString().slice(0, 10);
+          const { data: pData } = await supabase
+            .from("athlete_payments")
+            .select("athlete_id, payment_date, status")
+            .gte("payment_date", since);
+          setBillingRows({ billing: bData, payments: pData || [] });
+        } else {
+          setBillingRows({ billing: null, payments: null });
+        }
       });
     } catch (err) {
       console.error("Dashboard load:", err);
@@ -269,13 +286,15 @@ function Dashboard({
     history: historyWorkouts,
     races: upcomingRaces,
     adjustRequests,
+    billing: billingRows.billing,
+    payments: billingRows.payments,
     readinessById,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests, readinessById]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests, readinessById, billingRows]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),

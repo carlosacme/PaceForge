@@ -37,6 +37,7 @@ import { RACE_EVE_KIND, raceEveCopy } from "../lib/raceCheck.js";
 import { runMonthlySummary } from "../lib/runMonthlySummary.js";
 import { athleteAdherence, coachWeeklyCopy, COACH_WEEKLY_KIND, COACH_WEEKLY_TYPE } from "../lib/teamAdherence.js";
 import { tomorrowPreviewCopy, TOMORROW_KIND, PREVIEW_TYPES } from "../lib/tomorrowPreview.js";
+import { billingStatus, athleteReminder, shouldPushToday } from "../src/lib/billing.js";
 
 const STREAK_KIND = "streak_risk";
 const WEEKLY_KIND = "weekly_summary";
@@ -664,6 +665,43 @@ async function sendRaceEve(supabase, { tomorrow, today, dry }) {
   return { sent, athleteIds };
 }
 
+/** Recordatorio de cuota al atleta (cobro del coach). Tabla opcional: si no existe, no hace nada. */
+const PAYMENT_KIND = "payment_reminder";
+async function sendPaymentReminders(supabase, { today, dry }) {
+  const { data: bills, error } = await supabase
+    .from("athlete_billing").select("athlete_id,amount,currency,due_day,remind_days,active,since_period").eq("active", true);
+  if (error || !bills?.length) return { sent: 0 };
+  const ids = bills.map((b) => String(b.athlete_id));
+  const since = addDaysYmd(today, -100);
+  const { data: pays } = await supabase.from("athlete_payments").select("athlete_id,payment_date,status").in("athlete_id", ids).gte("payment_date", since);
+  const paysBy = new Map();
+  for (const p of pays || []) {
+    const k = String(p.athlete_id);
+    if (!paysBy.has(k)) paysBy.set(k, []);
+    paysBy.get(k).push(p);
+  }
+  const due = [];
+  for (const b of bills) {
+    const st = billingStatus(b, paysBy.get(String(b.athlete_id)) || [], today);
+    if (shouldPushToday(st, b)) due.push({ b, copy: athleteReminder(st, b) });
+  }
+  if (!due.length) return { sent: 0 };
+  const { users = {} } = await loadAthleteUserMap(supabase, due.map((d) => String(d.b.athlete_id)));
+  const userIds = Object.values(users).filter(Boolean);
+  const { targetsFor } = await loadPushTargetsByUser(supabase, userIds);
+  const already = await sentKindUserIds(supabase, { kind: PAYMENT_KIND, userIds, sinceIso: colombiaMidnightIso(today) });
+  let sent = 0;
+  for (const { b, copy } of due) {
+    const userId = userForAthlete(users, b.athlete_id);
+    if (!userId || already.has(userId) || !copy) continue;
+    const targets = targetsFor(userId);
+    if (!targets.length) continue;
+    const out = await deliverOrDry({ dry, targets, toUserId: userId, kind: PAYMENT_KIND, title: copy.title, body: copy.body, pushData: { type: PAYMENT_KIND } });
+    if (out.delivered > 0) { sent += 1; already.add(userId); }
+  }
+  return { sent };
+}
+
 async function handleTomorrowPreview(req, res) {
   const dry = isDryRun(req);
   const today = cronDate(req);
@@ -680,6 +718,14 @@ async function handleTomorrowPreview(req, res) {
       console.warn("[race-eve]", e?.message || e);
     }
 
+    // Cuotas: aviso antes del vencimiento (best effort, no frena el resto).
+    let payments = { sent: 0 };
+    try {
+      payments = await sendPaymentReminders(supabase, { today, dry });
+    } catch (e) {
+      console.warn("[payments]", e?.message || e);
+    }
+
     const rows = await fetchWorkoutsInRange(supabase, {
       from: tomorrow,
       to: tomorrow,
@@ -692,7 +738,7 @@ async function handleTomorrowPreview(req, res) {
       firstByAthlete.set(w.athlete_id, w);
     }
     const athleteIds = [...firstByAthlete.keys()];
-    if (!athleteIds.length) return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: 0, sent: 0, raceEve: raceEve.sent });
+    if (!athleteIds.length) return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: 0, sent: 0, raceEve: raceEve.sent, payments: payments.sent });
 
     const { users = {} } = await loadAthleteUserMap(supabase, athleteIds);
     const userIds = Object.values(users).filter(Boolean);
@@ -724,7 +770,7 @@ async function handleTomorrowPreview(req, res) {
       }
     }
     console.log(`[tomorrow] ${tomorrow}: candidatos=${athleteIds.length} enviados=${sent}${dry ? " (dry)" : ""}`);
-    return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: athleteIds.length, sent, raceEve: raceEve.sent, preview: dry ? preview : undefined });
+    return res.status(200).json({ ok: true, dry, date: today, tomorrow, candidates: athleteIds.length, sent, raceEve: raceEve.sent, payments: payments.sent, preview: dry ? preview : undefined });
   } catch (e) {
     console.error("[tomorrow] uncaught:", e?.message || e);
     return res.status(500).json({ error: "Error interno del cron de mañana" });

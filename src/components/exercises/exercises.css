@@ -88,3 +88,22 @@ html.pf-dark .pf-ex-head .t, html.pf-dark .pf-ex-card b { color: #f1f5f9; }
 html.pf-dark .pf-form-tips { background: #1e293b; color: #cbd5e1; }
 html.pf-dark .pf-form-metric { border-color: #334155; color: #cbd5e1; }
 html.pf-dark .pf-form-metric .row, html.pf-dark .pf-form-metric .v, html.pf-dark .pf-form-score .n, html.pf-dark .pf-form-tips .k { color: #f1f5f9; }
+
+/* Calendario del celular */
+.pf-phonecal-btn { display: flex; align-items: center; justify-content: center; min-height: 46px; text-decoration: none; width: 100%; box-sizing: border-box; }
+.pf-phonecal-tips { margin: 0; padding-left: 18px; font-size: .8em; color: #64748b; line-height: 1.5; }
+
+/* Historial de técnica */
+.pf-formhist { display: grid; gap: 6px; font-size: .84em; color: #334155; }
+.pf-formhist .k { font-weight: 800; color: #475569; font-size: .9em; margin-top: 4px; }
+.pf-formhist-ev { display: grid; gap: 4px; }
+.pf-formhist-ev > div { display: grid; grid-template-columns: 96px 1fr auto; align-items: center; gap: 8px; }
+.pf-formhist-ev .l { color: #64748b; }
+.pf-formhist-ev .chip { font-size: .8em; font-weight: 800; border-radius: 999px; padding: 2px 8px; }
+.pf-formhist-row { display: grid; grid-template-columns: 1fr 40px auto; align-items: center; gap: 8px; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+.pf-formhist-row .s { text-align: right; color: #0f172a; }
+.pf-formhist-row .m { display: flex; gap: 4px; }
+.pf-formhist-row .m i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+html.pf-dark .pf-formhist { color: #cbd5e1; }
+html.pf-dark .pf-formhist-row { border-color: #1e293b; }
+html.pf-dark .pf-formhist-row .s { color: #f1f5f9; }

@@ -10,11 +10,13 @@ import WatchHealthBanner from "../shared/WatchHealthBanner";
 import VdotSuggestionCard from "./VdotSuggestionCard";
 import LightenWeekModal from "./LightenWeekModal";
 const ExerciseLibraryModal = lazy(() => import("../exercises/ExerciseLibraryModal"));
+const RunningFormHistory = lazy(() => import("../exercises/RunningFormHistory"));
 import AdjustPlanModal from "./AdjustPlanModal";
 import ReadinessCard from "../shared/ReadinessCard";
 import IntensityDistribution from "../shared/IntensityDistribution";
 import IntakeSummary from "./IntakeSummary";
 import CoachPrivateNotes from "./CoachPrivateNotes";
+import BillingCard from "./BillingCard";
 import RecoveryModal from "./RecoveryModal";
 import { racesNeedingRecovery } from "../../lib/postRaceRecovery";
 import { fetchReadiness } from "../../lib/readinessClient";
@@ -833,6 +835,8 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           />
           <IntakeSummary athleteId={athlete?.id} />
           <CoachPrivateNotes athleteId={athlete?.id} coachId={coachId} />
+          <BillingCard athleteId={athlete?.id} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
+          <Suspense fallback={null}><RunningFormHistory athleteId={athlete?.id} compact /></Suspense>
           <IntensityDistribution athleteId={athlete?.id} enabled={watchOn} />
           {adjustReq ? (
             <div className="pf-adjust-req">
