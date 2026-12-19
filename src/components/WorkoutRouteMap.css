@@ -147,3 +147,46 @@ html.pf-dark .pf-route-fs { background: rgba(15, 23, 42, 0.92); color: #f1f5f9; 
 .pf-route-speed button { min-width: 40px; }
 .pf-route-video { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
 .pf-route-video .hint { font-size: 0.76em; color: #64748b; }
+
+/* Mapa v3: tipo de mapa, color por, perfil y parcial enfocado */
+.pf-route-tiles-raw { filter: none; }
+.pf-route-styles {
+  position: absolute; left: 54px; top: 10px; z-index: 1000;
+  display: flex; gap: 2px; padding: 3px; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94); border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.12);
+}
+.pf-route-styles button {
+  border: 0; background: transparent; border-radius: 7px; padding: 6px 9px;
+  font: 700 0.72em/1 inherit; font-family: inherit; color: #334155; cursor: pointer;
+}
+.pf-route-styles button[aria-pressed="true"] { background: #0d1f38; color: #fff; }
+.pf-route-map.is-full .pf-route-styles { top: calc(12px + env(safe-area-inset-top)); }
+.pf-route-colorby { margin: 10px 0 0; }
+.pf-route-profile { margin-top: 10px; border: 1px solid #e2e8f0; border-radius: 12px; padding: 8px 10px 4px; background: #fff; }
+.pf-route-profile-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.74em; color: #64748b; margin-bottom: 4px; }
+.pf-route-profile-head i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 4px 0 8px; vertical-align: -1px; }
+.pf-route-profile-head i:first-child { margin-left: 0; }
+.pf-route-profile-head i.alt { background: #94a3b8; }
+.pf-route-profile-head i.hr { background: #ef4444; }
+.pf-route-profile-head .read { color: #0f172a; font-variant-numeric: tabular-nums; }
+.pf-route-profile svg { display: block; width: 100%; height: 110px; cursor: crosshair; user-select: none; }
+.pf-route-profile .alt-area { fill: rgba(148, 163, 184, 0.35); }
+.pf-route-profile .alt-line { fill: none; stroke: #64748b; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.pf-route-profile .hr-line { fill: none; stroke: #ef4444; stroke-width: 1.6; vector-effect: non-scaling-stroke; opacity: 0.85; }
+.pf-route-profile .grid { stroke: #e2e8f0; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pf-route-profile .lbl { font-size: 11px; fill: #94a3b8; text-anchor: middle; }
+.pf-route-profile .cursor { stroke: #0ea5e9; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pf-route-profile .focus { fill: rgba(14, 165, 233, 0.12); }
+button.pf-split { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; cursor: pointer; border-radius: 8px; padding: 4px 6px; margin: 0 -6px; width: calc(100% + 12px); }
+button.pf-split:hover { background: #f8fafc; }
+.pf-split.is-focus { background: #e0f2fe; }
+.pf-route-splits-title span { font-weight: 500; color: #94a3b8; font-size: 0.9em; }
+html.pf-dark .pf-route-styles { background: rgba(15, 23, 42, 0.92); border-color: #334155; }
+html.pf-dark .pf-route-styles button { color: #cbd5e1; }
+html.pf-dark .pf-route-styles button[aria-pressed="true"] { background: #f97316; color: #fff; }
+html.pf-dark .pf-route-profile { background: #0f172a; border-color: #334155; }
+html.pf-dark .pf-route-profile-head .read { color: #f1f5f9; }
+html.pf-dark .pf-route-profile .grid { stroke: #1e293b; }
+html.pf-dark button.pf-split:hover { background: #1e293b; }
+html.pf-dark .pf-split.is-focus { background: #0c4a6e; }
