@@ -101,6 +101,7 @@ const MarketplaceHub = lazy(() => import("./MarketplaceHub"));
 const EvaluationView = lazy(() => import("./EvaluationView"));
 const ExerciseLibraryModal = lazy(() => import("./exercises/ExerciseLibraryModal"));
 const GuidedWorkoutPlayer = lazy(() => import("./exercises/GuidedWorkoutPlayer"));
+const RunningFormAnalysis = lazy(() => import("./exercises/RunningFormAnalysis"));
 
 const RAF_ATHLETE_NAV_TAB_KEY = "raf_athlete_tab";
 const RAF_ATHLETE_EVAL_OPEN_KEY = "raf_athlete_eval_open";
@@ -733,6 +734,7 @@ export default function AthleteHome({ profile }) {
   const [notFeelingOpen, setNotFeelingOpen] = useState(false);
   const [exercisesOpen, setExercisesOpen] = useState(false);
   const [guidedWorkout, setGuidedWorkout] = useState(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [readiness, setReadiness] = useState(null);
   const [intakeState, setIntakeState] = useState("unknown"); // unknown | missing | done
   const [intakeOpen, setIntakeOpen] = useState(false);
@@ -955,6 +957,23 @@ export default function AthleteHome({ profile }) {
           <span style={{ fontSize: 26 }} aria-hidden>🏋️</span>
           <span><b>Ejercicios en casa</b><span>Fuerza, core, pliometría y movilidad · modo guiado</span></span>
         </button>
+      ) : null}
+      {!athleteNotRegistered ? (
+        <button type="button" className="pf-ex-cta" onClick={() => setFormOpen(true)}>
+          <span style={{ fontSize: 26 }} aria-hidden>📹</span>
+          <span><b>Analiza tu técnica</b><span>Video de perfil de 10 s · postura, apoyo, rebote y braceo</span></span>
+        </button>
+      ) : null}
+      {formOpen ? (
+        <Suspense fallback={null}>
+          <RunningFormAnalysis
+            athleteId={athleteInfo?.id ?? null}
+            coachId={athleteNeedsCoachLink ? null : (athleteInfo?.coach_id ?? null)}
+            athleteName={athleteName}
+            notify={notifyCallback}
+            onClose={() => setFormOpen(false)}
+          />
+        </Suspense>
       ) : null}
       {exercisesOpen || guidedWorkout ? (
         <Suspense fallback={null}>
