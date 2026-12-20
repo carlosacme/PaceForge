@@ -10,6 +10,7 @@ import {
 import RouteProfile from "./RouteProfile";
 import { canRecordVideo, recordRouteVideo } from "../lib/routeVideo";
 import { shareBlobOrDownload } from "../lib/shareCard";
+import { Capacitor } from "@capacitor/core";
 import Icon from "./shared/Icon";
 import "./WorkoutRouteMap.css";
 
@@ -102,6 +103,10 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   const [replay, setReplay] = useState({ active: false, playing: false, progress: 0 });
   const [speed, setSpeed] = useState(2);
   const [video, setVideo] = useState({ busy: false, pct: 0, msg: "" });
+  // Video listo: se guarda para compartirlo con un toque nuevo (el navegador
+  // exige un gesto reciente para abrir la hoja de compartir).
+  const [videoFile, setVideoFile] = useState(null);
+  useEffect(() => () => { if (videoFile?.url) URL.revokeObjectURL(videoFile.url); }, [videoFile]);
   const [styleId, setStyleId] = useState(readStyle);
   const [colorBy, setColorBy] = useState("pace");
   const [cursorIdx, setCursorIdx] = useState(null);
@@ -186,8 +191,20 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   });
   const stopReplay = () => setReplay({ active: false, playing: false, progress: 0 });
 
+  const shareVideo = async () => {
+    if (!videoFile) return;
+    const how = await shareBlobOrDownload(videoFile.blob, videoFile.name, w?.title || "Mi entreno");
+    setVideo((v) => ({
+      ...v,
+      msg: how === "downloaded" ? "Video guardado en Descargas. Súbelo desde ahí a tus redes."
+        : how === "needs_update" ? "Para compartir desde la app, actualízala desde la tienda. Mientras tanto, ábrela en el navegador del celular (runningapexflow.com)."
+          : how === "shared" || how === "cancelled" ? "" : "No se pudo compartir el video.",
+    }));
+  };
+
   const makeVideo = async () => {
     if (video.busy || !coords.length) return;
+    setVideoFile(null);
     setVideo({ busy: true, pct: 0, msg: "" });
     try {
       const date = String(w?.scheduled_date || "").slice(0, 10);
@@ -207,11 +224,8 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
         },
         { onProgress: (p) => setVideo((v) => ({ ...v, pct: Math.round(p * 100) })) },
       );
-      const how = await shareBlobOrDownload(blob, `entreno-${date || "recorrido"}.${ext}`, w?.title || "Mi entreno");
-      setVideo({
-        busy: false, pct: 100,
-        msg: how === "downloaded" ? "Video descargado." : how === "shared" ? "" : how === "cancelled" ? "" : "No se pudo compartir el video.",
-      });
+      setVideoFile({ blob, name: `entreno-${date || "recorrido"}.${ext}`, url: URL.createObjectURL(blob), ext });
+      setVideo({ busy: false, pct: 100, msg: "" });
     } catch (e) {
       setVideo({ busy: false, pct: 0, msg: e?.message || "No se pudo crear el video." });
     }
@@ -448,9 +462,25 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                 <div className="pf-route-video">
                   <button type="button" className="pf-btn" onClick={makeVideo} disabled={video.busy}>
                     <Icon name="camera" size={16} />
-                    {video.busy ? ` Creando video… ${video.pct} %` : " Crear video para compartir"}
+                    {video.busy ? ` Creando video… ${video.pct} %` : videoFile ? " Crear de nuevo" : " Crear video para compartir"}
                   </button>
                   {video.busy ? <span className="hint">Tarda unos 15 segundos; no cierres esta pantalla.</span> : null}
+                  {videoFile && !video.busy ? (
+                    <div className="pf-route-video-ready">
+                      <video src={videoFile.url} playsInline muted loop autoPlay aria-label="Vista previa del video" />
+                      <div className="acts">
+                        <button type="button" className="pf-btn-primary" onClick={shareVideo}>
+                          Compartir en redes
+                        </button>
+                        {/* En la app nativa no hay descargas: «Guardar en galería» sale en la hoja de compartir. */}
+                        {Capacitor.isNativePlatform() ? null : <a className="pf-btn" href={videoFile.url} download={videoFile.name}>Guardar</a>}
+                      </div>
+                      <span className="hint">
+                        Formato vertical 9:16, listo para historias y reels de Instagram, TikTok o WhatsApp.
+                        {videoFile.ext !== "mp4" ? " Este navegador lo creó en WebM: si tu red no lo acepta, créalo desde Chrome o la app." : ""}
+                      </span>
+                    </div>
+                  ) : null}
                   {!video.busy && video.msg ? <span className="hint">{video.msg}</span> : null}
                 </div>
               ) : null}

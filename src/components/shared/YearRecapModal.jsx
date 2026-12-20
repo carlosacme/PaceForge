@@ -48,7 +48,7 @@ export default function YearRecapModal({ athleteId, athleteName, year, onClose }
   const share = async () => {
     if (!canvasRef.current) return;
     const r = await shareOrDownload(canvasRef.current, `mi-${year}-runningapexflow.png`);
-    setStatus(r === "downloaded" ? "Imagen guardada en tus descargas." : r === "error" ? "No se pudo compartir. Mantén presionada la imagen para guardarla." : "");
+    setStatus(r === "downloaded" ? "Imagen guardada en tus descargas." : r === "needs_update" ? "Para compartir desde la app, actualízala. Mientras, mantén presionada la imagen para guardarla." : r === "error" ? "No se pudo compartir. Mantén presionada la imagen para guardarla." : "");
   };
 
   return (

@@ -356,7 +356,9 @@ html.pf-dark .pf-coach-notes textarea { background: #1e293b; border-color: #3341
 .pf-groupweek tbody th button { border: 0; background: none; font: 800 1em/1.2 inherit; font-family: inherit; color: #0f172a; cursor: pointer; padding: 0; }
 .pf-groupweek td { vertical-align: top; background: #f8fafc; border-radius: 8px; padding: 4px; min-width: 88px; height: 44px; }
 .pf-groupweek td.is-today { background: #fff7ed; }
-.pf-groupweek .w { display: grid; gap: 1px; padding: 4px 6px; border-radius: 6px; background: #fff; border-left: 3px solid #94a3b8; margin-bottom: 3px; }
+.pf-groupweek .w { display: grid; gap: 1px; padding: 4px 6px; border-radius: 6px; background: #fff; border: 0; border-left: 3px solid #94a3b8; margin-bottom: 3px; width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.pf-groupweek .w:hover { background: #f1f5f9; }
+.pf-groupweek .w:focus-visible { outline: 2px solid #f97316; outline-offset: 1px; }
 .pf-groupweek .w .t { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
 .pf-groupweek .w .k { color: #64748b; }
 .pf-groupweek .w.is-done { border-left-color: #16a34a; }

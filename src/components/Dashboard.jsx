@@ -1,5 +1,5 @@
 import { fetchReadiness } from "../lib/readinessClient";
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { lazy, Suspense, useState, useEffect, useMemo, useCallback } from "react";
 import EmptyState from "./shared/EmptyState";
 import { SkeletonList } from "./shared/Skeleton";
 import { supabase } from "../lib/supabase";
@@ -18,6 +18,7 @@ import {
 import { buildCoachAlerts } from "../../lib/coachAlerts.js";
 import CoachAttentionInbox from "./CoachAttentionInbox";
 import GroupWeekView from "./GroupWeekView";
+const CoachQuickWorkout = lazy(() => import("./CoachQuickWorkout"));
 import { pushToWatch } from "../lib/watchPushClient";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
 import CoachRequestsInbox from "./CoachRequestsInbox";
@@ -94,6 +95,8 @@ function Dashboard({
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
   const [watchConnectedIds, setWatchConnectedIds] = useState(null);
   const [readinessById, setReadinessById] = useState({});
+  // Menú de un entreno abierto desde «Semana por atleta» (sin ir a Atletas).
+  const [quickWorkout, setQuickWorkout] = useState(null);
 
   // Disposición del día (VFC/pulso/sueño) de los atletas con reloj conectado.
   useEffect(() => {
@@ -349,7 +352,22 @@ function Dashboard({
           weekStartYmd={weekStart}
           todayYmd={formatLocalYMD(new Date())}
           onOpenAthlete={(a) => a && onSelect(a)}
+          onOpenWorkout={(a, w, anchor) => a && w && setQuickWorkout({ athlete: a, workoutId: w.id, anchor })}
         />
+      ) : null}
+      {quickWorkout ? (
+        <Suspense fallback={null}>
+          <CoachQuickWorkout
+            key={`${quickWorkout.athlete.id}-${quickWorkout.workoutId}`}
+            athlete={quickWorkout.athlete}
+            workoutId={quickWorkout.workoutId}
+            anchor={quickWorkout.anchor}
+            watchConnected={watchConnectedIds ? watchConnectedIds.has(String(quickWorkout.athlete.id)) : null}
+            notify={notify}
+            onChanged={() => loadDashboardData(true)}
+            onClose={() => setQuickWorkout(null)}
+          />
+        </Suspense>
       ) : null}
 
       <div style={{ ...S.card, marginBottom: 16, border: pendingRequests.length ? "1px solid rgba(255,138,61,.4)" : "1px solid #e2e8f0" }}>
