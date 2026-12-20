@@ -8,7 +8,7 @@ const kmOf = (w) => Number(w.actual_distance_km) > 0 ? Number(w.actual_distance_
  * Semana de un grupo (o de todos): una fila por atleta, una columna por día,
  * con el entreno, sus km y si ya está hecho. Usa los entrenos que el panel ya cargó.
  */
-export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, todayYmd, onOpenAthlete }) {
+export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, todayYmd, onOpenAthlete, onOpenWorkout = null }) {
   const { groups } = useAthleteGroups(true);
   const [groupId, setGroupId] = useState("all");
   const days = useMemo(() => {
@@ -53,10 +53,16 @@ export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, to
                         const k = kmOf(w);
                         const state = w.done || k ? "done" : d < todayYmd ? "missed" : "planned";
                         return (
-                          <div key={w.id} className={`w is-${state}`} title={w.title}>
+                          <button
+                            key={w.id}
+                            type="button"
+                            className={`w is-${state}`}
+                            title={`${w.title} · toca para ver el menú`}
+                            onClick={(e) => (onOpenWorkout ? onOpenWorkout(a, w, { x: e.clientX, y: e.clientY }) : onOpenAthlete?.(a))}
+                          >
                             <span className="t">{w.title}</span>
                             <span className="k">{k ? `${k.toFixed(1)} km ✓` : w.total_km ? `${Number(w.total_km).toFixed(1)} km` : ""}</span>
-                          </div>
+                          </button>
                         );
                       })}
                     </td>

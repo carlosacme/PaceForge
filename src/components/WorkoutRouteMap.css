@@ -190,3 +190,9 @@ html.pf-dark .pf-route-profile-head .read { color: #f1f5f9; }
 html.pf-dark .pf-route-profile .grid { stroke: #1e293b; }
 html.pf-dark button.pf-split:hover { background: #1e293b; }
 html.pf-dark .pf-split.is-focus { background: #0c4a6e; }
+
+/* Video listo para compartir */
+.pf-route-video-ready { display: grid; gap: 8px; justify-items: center; width: 100%; margin-top: 6px; }
+.pf-route-video-ready video { width: min(100%, 240px); aspect-ratio: 9 / 16; border-radius: 14px; background: #0f172a; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); }
+.pf-route-video-ready .acts { display: flex; gap: 8px; width: min(100%, 320px); }
+.pf-route-video-ready .acts > * { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }

@@ -174,8 +174,42 @@ export async function shareOrDownload(canvas, fileName) {
   return shareBlobOrDownload(blob, fileName);
 }
 
+const blobToBase64 = (blob) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(String(r.result).split(",")[1] || "");
+  r.onerror = () => reject(r.error);
+  r.readAsDataURL(blob);
+});
+
+/**
+ * App nativa (Android/iOS): el WebView no trae Web Share ni descargas, así que
+ * se escribe el archivo en la caché y se abre la hoja de compartir del sistema
+ * (Instagram, WhatsApp, TikTok, Guardar en galería…). Necesita los plugins
+ * Share y Filesystem en la app instalada; si es una versión vieja devuelve null.
+ */
+async function shareNative(blob, fileName, title) {
+  const { Capacitor } = await import("@capacitor/core");
+  if (!Capacitor.isNativePlatform()) return null;
+  if (!Capacitor.isPluginAvailable("Share") || !Capacitor.isPluginAvailable("Filesystem")) return "needs_update";
+  const [{ Share }, { Filesystem, Directory }] = await Promise.all([import("@capacitor/share"), import("@capacitor/filesystem")]);
+  const data = await blobToBase64(blob);
+  const { uri } = await Filesystem.writeFile({ path: fileName, data, directory: Directory.Cache });
+  try {
+    await Share.share({ title, files: [uri], dialogTitle: "Compartir" });
+    return "shared";
+  } catch (e) {
+    return /cancel/i.test(String(e?.message || e)) ? "cancelled" : "error";
+  }
+}
+
 /** Comparte un archivo (Web Share) o lo descarga si el equipo no puede. */
 export async function shareBlobOrDownload(blob, fileName, title = "Mi entreno") {
+  try {
+    const native = await shareNative(blob, fileName, title);
+    if (native) return native;
+  } catch {
+    /* sigue con la vía web */
+  }
   const file = typeof File !== "undefined" ? new File([blob], fileName, { type: blob.type || "image/png" }) : null;
   try {
     if (file && navigator.canShare?.({ files: [file] })) {
