@@ -15,6 +15,7 @@ import AthleteNextWorkoutCard from "./AthleteHome/AthleteNextWorkoutCard";
 import HeatPaceCard from "./AthleteHome/HeatPaceCard";
 import NotFeelingModal from "./AthleteHome/NotFeelingModal";
 import AthleteBillingBanner from "./AthleteHome/AthleteBillingBanner";
+import AthleteWeeklySummaryCard from "./AthleteHome/AthleteWeeklySummaryCard";
 import IntakeModal from "./AthleteHome/IntakeModal";
 import ReadinessCard from "./shared/ReadinessCard";
 import IntensityDistribution from "./shared/IntensityDistribution";
@@ -453,7 +454,17 @@ export default function AthleteHome({ profile }) {
    * manual.
    */
   const applyAthleteDeepLink = useCallback((type) => {
-    if (type === "athlete_calendar" || type === "streak_risk" || type === "weekly_summary") {
+    if (type === "weekly_summary") {
+      handleAthleteNavTabChange("home");
+      // Baja hasta la tarjeta del resumen (puede tardar en montarse).
+      let tries = 0;
+      const go = () => {
+        const el = document.getElementById("athlete-weekly-summary");
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+        else if ((tries += 1) < 12) window.setTimeout(go, 300);
+      };
+      window.setTimeout(go, 250);
+    } else if (type === "athlete_calendar" || type === "streak_risk") {
       handleAthleteNavTabChange("home");
     } else if (type === "athlete_chat") {
       handleAthleteNavTabChange("home");
@@ -1021,6 +1032,7 @@ export default function AthleteHome({ profile }) {
         );
       })()}
 
+      {!athleteNotRegistered ? <AthleteWeeklySummaryCard workouts={workouts} /> : null}
       <AthleteHomeProgress cardStyle={S.card} workouts={workouts} />
       <IntensityDistribution athleteId={athleteInfo?.id} enabled={watchConnected === true} title="Cómo repartes tu esfuerzo" />
 
