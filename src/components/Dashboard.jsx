@@ -18,6 +18,7 @@ import {
 import { buildCoachAlerts } from "../../lib/coachAlerts.js";
 import CoachAttentionInbox from "./CoachAttentionInbox";
 import GroupWeekView from "./GroupWeekView";
+import TeamAdherenceCard from "./TeamAdherenceCard";
 const CoachQuickWorkout = lazy(() => import("./CoachQuickWorkout"));
 import { pushToWatch } from "../lib/watchPushClient";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
@@ -355,6 +356,12 @@ function Dashboard({
           onOpenWorkout={(a, w, anchor) => a && w && setQuickWorkout({ athlete: a, workoutId: w.id, anchor })}
         />
       ) : null}
+      <TeamAdherenceCard
+        athletes={athletes}
+        history={historyWorkouts}
+        todayYmd={formatLocalYMD(new Date())}
+        onOpenAthlete={(a) => a && onSelect(a)}
+      />
       {quickWorkout ? (
         <Suspense fallback={null}>
           <CoachQuickWorkout

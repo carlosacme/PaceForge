@@ -167,6 +167,22 @@ export function useCoachPushDeepLinks({
   const applyCoachDeepLink = useCallback((data) => {
     const type = String(data?.type || "");
     // El solicitante aun no esta en el roster: no esperar athlete_id.
+    // Resumen del domingo (cumplimiento del equipo): al inicio, en su tarjeta.
+    if (type === "coach_attention") {
+      setView("dashboard");
+      try { localStorage.setItem("raf_lastView", "dashboard"); } catch { /* sin almacenamiento */ }
+      setViewRestored(true);
+      if (typeof window !== "undefined") {
+        let tries = 0;
+        const go = () => {
+          const el = document.getElementById("coach-adherence");
+          if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+          else if ((tries += 1) < 12) window.setTimeout(go, 300);
+        };
+        window.setTimeout(go, 250);
+      }
+      return true;
+    }
     if (type === "coach_request") {
       try { sessionStorage.setItem("raf_scroll_coach_requests", "1"); } catch {}
       setView("dashboard");
