@@ -427,6 +427,24 @@ html.pf-dark .pf-adherence-head .t, html.pf-dark .pf-adherence-list .row { color
 html.pf-dark .pf-adherence-list .bar { background: #1e293b; }
 html.pf-dark .pf-adherence-list .row:hover:not(:disabled) { background: #1e293b; }
 
+/* Resumen semanal del atleta */
+.pf-weekly { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; scroll-margin-top: 80px; }
+.pf-weekly-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.pf-weekly-head .t { font-weight: 900; color: #0f172a; }
+.pf-weekly-head .s { font-size: .76em; color: #64748b; white-space: nowrap; }
+.pf-weekly-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 8px; margin: 12px 0 8px; }
+.pf-weekly-stats > div { background: #f8fafc; border-radius: 10px; padding: 8px 10px; display: grid; gap: 2px; }
+.pf-weekly-stats b { font-size: 1.15em; color: #0f172a; font-variant-numeric: tabular-nums; }
+.pf-weekly-stats b.up { color: #16a34a; }
+.pf-weekly-stats b.down { color: #dc2626; }
+.pf-weekly-stats span { font-size: .72em; color: #64748b; }
+.pf-weekly-body, .pf-weekly-next { margin: 6px 0 0; font-size: .86em; color: #334155; line-height: 1.45; }
+.pf-weekly-next { color: #0f172a; font-weight: 600; }
+html.pf-dark .pf-weekly { background: #0f172a; border-color: #334155; }
+html.pf-dark .pf-weekly-head .t, html.pf-dark .pf-weekly-stats b:not(.up):not(.down), html.pf-dark .pf-weekly-next { color: #f1f5f9; }
+html.pf-dark .pf-weekly-stats > div { background: #1e293b; }
+html.pf-dark .pf-weekly-body { color: #cbd5e1; }
+
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
 .ios-app .pf-athlete-screen {
