@@ -48,6 +48,12 @@ const readStyle = () => {
   try { return localStorage.getItem(STYLE_KEY) || "streets"; } catch { return "streets"; }
 };
 
+const HIDE_ENDS_KEY = "raf_video_hide_ends";
+/** Activado salvo que la persona lo haya quitado. */
+const readHideEnds = () => {
+  try { return localStorage.getItem(HIDE_ENDS_KEY) !== "0"; } catch { return true; }
+};
+
 /** Durante la repetición, la cámara sigue al punto. */
 function FollowPoint({ point, active }) {
   const map = useMap();
@@ -107,6 +113,12 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   // exige un gesto reciente para abrir la hoja de compartir).
   const [videoFile, setVideoFile] = useState(null);
   const [video3d, setVideo3d] = useState(true);
+  const [hideEnds, setHideEnds] = useState(readHideEnds);
+  const toggleHideEnds = (on) => {
+    setHideEnds(on);
+    setVideoFile(null); // el video ya creado no refleja el cambio
+    try { localStorage.setItem(HIDE_ENDS_KEY, on ? "1" : "0"); } catch { /* sin almacenamiento */ }
+  };
   useEffect(() => () => { if (videoFile?.url) URL.revokeObjectURL(videoFile.url); }, [videoFile]);
   const [styleId, setStyleId] = useState(readStyle);
   const [colorBy, setColorBy] = useState("pace");
@@ -228,8 +240,10 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
       let msg = "";
       if (video3d) {
         try {
-          const { recordRouteVideo3d } = await import("../lib/routeVideo3d");
-          made = await recordRouteVideo3d(scene, opts);
+          const { recordRouteVideo3d, hideEnds: trim } = await import("../lib/routeVideo3d");
+          const shown = hideEnds ? trim(scene) : scene;
+          made = await recordRouteVideo3d(shown, opts);
+          if (shown.short) msg = "Circuito muy corto: no se puede ocultar bien dónde empezaste. Revisa el video o usa «Sin mapa».";
         } catch (e) {
           console.error("video 3D:", e);
           msg = "No se pudo cargar el mapa 3D; te dejamos el video sin mapa.";
@@ -476,6 +490,12 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                     <button type="button" aria-pressed={video3d} disabled={video.busy} onClick={() => setVideo3d(true)}>Mapa 3D</button>
                     <button type="button" aria-pressed={!video3d} disabled={video.busy} onClick={() => setVideo3d(false)}>Sin mapa</button>
                   </div>
+                  {video3d ? (
+                    <label className="pf-route-video-privacy">
+                      <input type="checkbox" checked={hideEnds} disabled={video.busy} onChange={(e) => toggleHideEnds(e.target.checked)} />
+                      <span>Ocultar dónde empieza y termina (200 m)</span>
+                    </label>
+                  ) : null}
                   <button type="button" className="pf-btn" onClick={makeVideo} disabled={video.busy}>
                     <Icon name="camera" size={16} />
                     {video.busy ? ` Creando video… ${video.pct} %` : videoFile ? " Crear de nuevo" : " Crear video para compartir"}

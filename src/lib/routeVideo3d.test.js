@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lineFractions, gradientUpTo, cameraAt, overviewFor, progressAt, terrainExaggeration, INTRO_S, FOLLOW_S, VIDEO_3D_SECONDS } from "./routeVideo3d.js";
+import { hideEnds, lineFractions, gradientUpTo, cameraAt, overviewFor, progressAt, terrainExaggeration, INTRO_S, FOLLOW_S, VIDEO_3D_SECONDS } from "./routeVideo3d.js";
 
 const coords = Array.from({ length: 101 }, (_, i) => [3.9 + i * 0.0002, -77.3 + Math.sin(i / 9) * 0.003]);
 const dist = coords.map((_, i) => i * 50);
@@ -40,4 +40,35 @@ test("la cámara no salta entre cuadros y termina en la vista general", () => {
 test("exagera más el relieve cuando el recorrido es plano", () => {
   assert.ok(terrainExaggeration([5, 20]) > terrainExaggeration([100, 600]));
   assert.ok(terrainExaggeration(null) > 1);
+});
+
+const metros = ([a, b], [c, d]) => Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos((a * Math.PI) / 180));
+const segs = [{ fromIdx: 0, toIdx: 50, color: "#111" }, { fromIdx: 50, toIdx: 100, color: "#222" }];
+
+test("oculta 200 m de salida y llegada sin tocar el original ni los datos", () => {
+  const input = { coords, dist, time, segments: segs };
+  const out = hideEnds(input);
+  assert.equal(out.short, false);
+  assert.ok(metros(coords[0], out.coords[0]) >= 200);
+  assert.ok(metros(coords.at(-1), out.coords.at(-1)) >= 200);
+  assert.equal(out.coords.length, out.dist.length);
+  assert.equal(out.timeOffsetS, out.time[0] - time[0]);
+  assert.ok(out.dist[0] > 0);
+  assert.equal(out.segments[0].fromIdx, 0);
+  assert.equal(out.segments.at(-1).toIdx, out.coords.length - 1);
+  assert.equal(input.coords.length, 101);
+});
+
+test("ida y vuelta: tampoco se ve la casa por el otro extremo", () => {
+  const ida = coords.slice(0, 60);
+  const ruta = [...ida, ...[...ida].reverse()];
+  const out = hideEnds({ coords: ruta, dist: null, time: null, segments: [] });
+  assert.ok(out.coords.every((c) => metros(c, ruta[0]) >= 199));
+});
+
+test("en pista avisa que el circuito es corto", () => {
+  const pista = Array.from({ length: 300 }, (_, i) => [4 + 0.0006 * Math.sin(i / 8), -74 + 0.0006 * Math.cos(i / 8)]);
+  const out = hideEnds({ coords: pista, dist: null, time: null, segments: [] });
+  assert.equal(out.short, true);
+  assert.ok(out.coords.length > 2 && out.coords.length < 300);
 });

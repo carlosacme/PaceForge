@@ -59,6 +59,46 @@ export function gradientUpTo(segments, fracs, cut) {
   return expr;
 }
 
+export const PRIVACY_M = 200;
+const metersBetween = ([a, b], [c, d]) => Math.hypot((a - c) * 111320, (b - d) * 111320 * Math.cos((a * Math.PI) / 180));
+
+/**
+ * Quita del mapa la salida y la llegada (suelen ser la casa del atleta): todo
+ * lo que queda a menos de `radiusM` en línea recta. La distancia y el tiempo
+ * siguen contando desde el inicio real.
+ * `short: true` = circuito tan corto que nunca se aleja: solo se recorta por
+ * distancia corrida y el lugar se reconoce igual.
+ */
+export function hideEnds(input, radiusM = PRIVACY_M) {
+  const { coords } = input;
+  const n = coords?.length || 0;
+  if (n < 4) return { ...input, short: true };
+  let from = 0;
+  while (from < n && metersBetween(coords[0], coords[from]) < radiusM) from += 1;
+  let to = n - 1;
+  while (to >= 0 && metersBetween(coords[n - 1], coords[to]) < radiusM) to -= 1;
+  const short = to - from < 2;
+  if (short) {
+    let run = 0;
+    from = 0;
+    while (from < n - 1 && run < radiusM) { run += metersBetween(coords[from], coords[from + 1]); from += 1; }
+    run = 0;
+    to = n - 1;
+    while (to > 0 && run < radiusM) { run += metersBetween(coords[to], coords[to - 1]); to -= 1; }
+    if (to - from < 2) { from = 0; to = n - 1; }
+  }
+  const cut = (a) => (Array.isArray(a) && a.length === n ? a.slice(from, to + 1) : a);
+  return {
+    ...input,
+    coords: cut(coords), dist: cut(input.dist), time: cut(input.time), alt: cut(input.alt),
+    timeOffsetS: Array.isArray(input.time) && input.time.length === n ? input.time[from] - input.time[0] : 0,
+    segments: (input.segments || [])
+      .filter((s) => s.toIdx > from && s.fromIdx < to)
+      .map((s) => ({ ...s, fromIdx: Math.max(0, s.fromIdx - from), toIdx: Math.min(to, s.toIdx) - from })),
+    short,
+  };
+}
+
 /** Relieve suave: se exagera más cuanto más plano es el recorrido. */
 export function terrainExaggeration(alt) {
   const vals = (alt || []).filter((v) => v != null);
@@ -237,11 +277,12 @@ function drawProfile(ctx, scene, at, x, y, w, h) {
   if (!altS || !dist) return;
   const lo = Math.min(...altS);
   const hi = Math.max(lo + 15, ...altS);
-  const total = dist[dist.length - 1] || 1;
+  const d0 = dist[0];
+  const total = (dist[dist.length - 1] - d0) || 1;
   const path = () => {
     ctx.beginPath();
     ctx.moveTo(x, y + h);
-    for (let i = 0; i < dist.length; i += 4) ctx.lineTo(x + (dist[i] / total) * w, y + h - ((altS[i] - lo) / (hi - lo)) * h);
+    for (let i = 0; i < dist.length; i += 4) ctx.lineTo(x + ((dist[i] - d0) / total) * w, y + h - ((altS[i] - lo) / (hi - lo)) * h);
     ctx.lineTo(x + w, y + h);
     ctx.closePath();
   };
@@ -250,7 +291,7 @@ function drawProfile(ctx, scene, at, x, y, w, h) {
   ctx.fill();
   ctx.save();
   ctx.beginPath();
-  ctx.rect(x, y - 2, w * clamp01(((at.km || 0) * 1000) / total), h + 4);
+  ctx.rect(x, y - 2, w * clamp01(((at.km || 0) * 1000 - d0) / total), h + 4);
   ctx.clip();
   ctx.fillStyle = ORANGE;
   path();
@@ -300,7 +341,9 @@ export function drawFrame3d(ctx, { scene, map }, t) {
     ctx.fillStyle = g;
     ctx.fillRect(0, y0, W, y1 - y0);
   };
-  shade(0, 280, "rgba(9,21,40,.92)", "rgba(9,21,40,0)");
+  // Franja casi sólida tras el título: los nombres del mapa no lo cruzan.
+  shade(0, 205, "rgba(9,21,40,1)", "rgba(9,21,40,.94)");
+  shade(205, 300, "rgba(9,21,40,.94)", "rgba(9,21,40,0)");
   shade(880, H, "rgba(9,21,40,0)", "rgba(9,21,40,.96)");
 
   ctx.textAlign = "left";
@@ -320,7 +363,7 @@ export function drawFrame3d(ctx, { scene, map }, t) {
 
   const endK = ease((t - INTRO_S - FOLLOW_S - OUTRO_S * 0.7) / 0.7);
   ctx.globalAlpha = 1 - endK;
-  const stats = [["DISTANCIA", fmtKm(at.km), "km"], ["TIEMPO", fmtClock(at.elapsedS), ""], ["RITMO", fmtPace(at.paceS), "/km"]];
+  const stats = [["DISTANCIA", fmtKm(at.km), "km"], ["TIEMPO", fmtClock(at.elapsedS == null ? null : at.elapsedS + (scene.timeOffsetS || 0)), ""], ["RITMO", fmtPace(at.paceS), "/km"]];
   stats.forEach(([label, value, unit], i) => {
     const sx = [48, 256, 480][i];
     ctx.fillStyle = "rgba(255,255,255,.75)";
