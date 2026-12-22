@@ -106,6 +106,7 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
   // Video listo: se guarda para compartirlo con un toque nuevo (el navegador
   // exige un gesto reciente para abrir la hoja de compartir).
   const [videoFile, setVideoFile] = useState(null);
+  const [video3d, setVideo3d] = useState(true);
   useEffect(() => () => { if (videoFile?.url) URL.revokeObjectURL(videoFile.url); }, [videoFile]);
   const [styleId, setStyleId] = useState(readStyle);
   const [colorBy, setColorBy] = useState("pace");
@@ -210,9 +211,8 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
       const date = String(w?.scheduled_date || "").slice(0, 10);
       const [y, m, d] = date.split("-").map(Number);
       const dateText = y ? new Date(y, m - 1, d).toLocaleDateString("es", { day: "numeric", month: "long" }) : "";
-      const { blob, ext } = await recordRouteVideo(
-        {
-          coords, dist, time, segments,
+      const scene = {
+        coords, dist, time, alt, segments,
           title: w?.title,
           subtitle: [athleteName, dateText].filter(Boolean).join(" · "),
           summary: {
@@ -220,12 +220,24 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
             time: w?.actual_duration_min != null ? fmtClock(Number(w.actual_duration_min) * 60) : null,
             pace: w?.actual_avg_pace_s ? fmtPaceS(w.actual_avg_pace_s).replace("/km", "") : null,
             hr: w?.actual_avg_hr || null,
+            up: w?.actual_elevation_m ?? elev?.up ?? null,
           },
-        },
-        { onProgress: (p) => setVideo((v) => ({ ...v, pct: Math.round(p * 100) })) },
-      );
+      };
+      const opts = { onProgress: (p) => setVideo((v) => ({ ...v, pct: Math.round(p * 100) })) };
+      let made = null;
+      let msg = "";
+      if (video3d) {
+        try {
+          const { recordRouteVideo3d } = await import("../lib/routeVideo3d");
+          made = await recordRouteVideo3d(scene, opts);
+        } catch (e) {
+          console.error("video 3D:", e);
+          msg = "No se pudo cargar el mapa 3D; te dejamos el video sin mapa.";
+        }
+      }
+      const { blob, ext } = made || await recordRouteVideo(scene, opts);
       setVideoFile({ blob, name: `entreno-${date || "recorrido"}.${ext}`, url: URL.createObjectURL(blob), ext });
-      setVideo({ busy: false, pct: 100, msg: "" });
+      setVideo({ busy: false, pct: 100, msg });
     } catch (e) {
       setVideo({ busy: false, pct: 0, msg: e?.message || "No se pudo crear el video." });
     }
@@ -460,11 +472,15 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
 
               {canRecordVideo() ? (
                 <div className="pf-route-video">
+                  <div className="pf-seg" role="group" aria-label="Tipo de video">
+                    <button type="button" aria-pressed={video3d} disabled={video.busy} onClick={() => setVideo3d(true)}>Mapa 3D</button>
+                    <button type="button" aria-pressed={!video3d} disabled={video.busy} onClick={() => setVideo3d(false)}>Sin mapa</button>
+                  </div>
                   <button type="button" className="pf-btn" onClick={makeVideo} disabled={video.busy}>
                     <Icon name="camera" size={16} />
                     {video.busy ? ` Creando video… ${video.pct} %` : videoFile ? " Crear de nuevo" : " Crear video para compartir"}
                   </button>
-                  {video.busy ? <span className="hint">Tarda unos 15 segundos; no cierres esta pantalla.</span> : null}
+                  {video.busy ? <span className="hint">{video3d ? "Tarda cerca de un minuto" : "Tarda unos 15 segundos"}; no cierres esta pantalla.</span> : null}
                   {videoFile && !video.busy ? (
                     <div className="pf-route-video-ready">
                       <video src={videoFile.url} playsInline muted loop autoPlay aria-label="Vista previa del video" />
