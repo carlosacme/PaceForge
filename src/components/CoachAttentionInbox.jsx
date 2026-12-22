@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { requestChatOpen } from "../lib/chatOpenRequest";
 
 const DOT = { high: "#dc2626", medium: "#f59e0b", low: "#94a3b8" };
 const COLLAPSED = 5;
@@ -15,7 +16,11 @@ export default function CoachAttentionInbox({ alerts = [], loading = false, onOp
   const [pushState, setPushState] = useState({}); // key -> { busy, msg, ok }
 
   const runAction = async (a) => {
-    if (a.action !== "push" || !onPushToWatch) { onOpenAthlete?.(a.athlete); return; }
+    if (a.action !== "push" || !onPushToWatch) {
+      if (a.kind === "unread") requestChatOpen(a.athleteId);
+      onOpenAthlete?.(a.athlete);
+      return;
+    }
     setPushState((p) => ({ ...p, [a.key]: { busy: true } }));
     const r = await onPushToWatch(a.athlete);
     setPushState((p) => ({

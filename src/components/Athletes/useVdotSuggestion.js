@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { readStructure } from "../../lib/workoutStructure";
 import { compareBlocks } from "../../lib/blockComparison";
+import { mapLimit } from "../../lib/mapLimit";
 import { sessionImpliedVdot, vdotSuggestion } from "../../lib/vdotSuggestion";
 import { pacesLegacyShape, predictRaceSeconds } from "../../lib/vdot";
 import {
@@ -39,7 +40,7 @@ function readDismissed() {
  * Sugerencia de VDOT para la ficha del coach: baja las vueltas de las últimas
  * sesiones de calidad (máx. 6, 6 semanas) y compara con su zona.
  */
-export function useVdotSuggestion({ athlete, workouts, athleteVdot, coachUserId, onApplied, notify }) {
+export function useVdotSuggestion({ athlete, workouts, athleteVdot, enabled = true, coachUserId, onApplied, notify }) {
   const [samples, setSamples] = useState(null);
   const [applying, setApplying] = useState(false);
   const [dismissedTick, setDismissedTick] = useState(0);
@@ -68,10 +69,11 @@ export function useVdotSuggestion({ athlete, workouts, athleteVdot, coachUserId,
         return undefined;
       }
     } catch { /* sin caché */ }
+    if (!enabled) return undefined;
     (async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session?.access_token || cancelled) return;
-      const out = await Promise.all(candidates.map(async (w) => {
+      const out = await mapLimit(candidates, 2, async (w) => {
         try {
           const laps = await fetchLaps(w, session.access_token);
           if (!laps?.length) return null;
@@ -87,7 +89,7 @@ export function useVdotSuggestion({ athlete, workouts, athleteVdot, coachUserId,
         } catch {
           return null;
         }
-      }));
+      }, { shouldStop: () => cancelled });
       if (cancelled) return;
       const list = out.filter(Boolean);
       setSamples(list);
@@ -96,7 +98,7 @@ export function useVdotSuggestion({ athlete, workouts, athleteVdot, coachUserId,
     return () => { cancelled = true; };
     // candidateKey resume candidates.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [athlete?.id, athleteVdot, candidateKey]);
+  }, [athlete?.id, athleteVdot, candidateKey, enabled]);
 
   const suggestion = useMemo(() => {
     if (!samples) return null;

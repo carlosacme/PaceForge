@@ -11,7 +11,7 @@ import {
  * Independiente de Wompi / PlanPicker; el monto por defecto sale de
  * PAYMENT_PLAN_AMOUNT_COP (catálogo de registro manual, no checkout).
  */
-export function useAthletePayments({ athleteId, athleteEmail, athleteName, coachId, notify }) {
+export function useAthletePayments({ athleteId, enabled = true, athleteEmail, athleteName, coachId, notify }) {
   const [athletePayments, setAthletePayments] = useState([]);
   const [loadingPayments, setLoadingPayments] = useState(false);
   const [paymentSaving, setPaymentSaving] = useState(false);
@@ -31,6 +31,7 @@ export function useAthletePayments({ athleteId, athleteEmail, athleteName, coach
       return;
     }
     setLoadingPayments(true);
+    if (!enabled) return; // la ficha aun esta cargando el calendario
     const { data, error } = await supabase
       .from("athlete_payments")
       .select("*")
@@ -44,7 +45,7 @@ export function useAthletePayments({ athleteId, athleteEmail, athleteName, coach
       return;
     }
     setAthletePayments(data || []);
-  }, [athleteId]);
+  }, [athleteId, enabled]);
 
   useEffect(() => {
     loadAthletePayments();
