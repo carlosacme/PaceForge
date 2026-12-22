@@ -196,3 +196,13 @@ html.pf-dark .pf-split.is-focus { background: #0c4a6e; }
 .pf-route-video-ready video { width: min(100%, 240px); aspect-ratio: 9 / 16; border-radius: 14px; background: #0f172a; box-shadow: 0 6px 18px rgba(15, 23, 42, .18); }
 .pf-route-video-ready .acts { display: flex; gap: 8px; width: min(100%, 320px); }
 .pf-route-video-ready .acts > * { flex: 1; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+.pf-route-video-privacy {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.pf-route-video-privacy input { width: 18px; height: 18px; accent-color: #f97316; }
