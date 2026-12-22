@@ -11,7 +11,9 @@ import {
   emptyWorkoutStructureRow,
   styles,
 } from "../shared/appShared";
+import { SkeletonBlock } from "../shared/Skeleton";
 
+const SKELETON_DAYS = new Set([1, 2, 3, 5, 6]);
 const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 /**
@@ -164,10 +166,8 @@ export default function AthleteCalendarSection({
             </button>
           </div>
         </div>
-        {loadingWorkouts ? (
-          <div style={{ color: "#64748b", fontSize: ".85em", padding: "20px 0" }}>Cargando...</div>
-        ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, width: "100%", minWidth: 0 }}>
+        {loadingWorkouts ? <span className="pf-sr-only" role="status">Cargando entrenos…</span> : null}
+          <div aria-busy={loadingWorkouts} style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 4, width: "100%", minWidth: 0 }}>
             {DAYS.map(d => <div key={d} style={{ fontSize: ".65em", textAlign: "center", color: "#334155", padding: "4px 0" }}>{d}</div>)}
             {calendarCells.map((cellDate, i) => {
               const ymd = formatLocalYMD(cellDate);
@@ -221,6 +221,7 @@ export default function AthleteCalendarSection({
                   }}
                 >
                   <div style={{ fontSize: ".58em", color: isToday ? "#e86f28" : inViewMonth ? "#475569" : "#94a3b8", textAlign: "center", fontWeight: isToday ? 800 : 600 }}>{cellDate.getDate()}</div>
+                  {loadingWorkouts && SKELETON_DAYS.has(i % 7) ? <SkeletonBlock height={26} radius={5} /> : null}
                   {dayRaces.map((race) => {
                     const pri = racePriorityMeta(race.priority);
                     return (
@@ -330,7 +331,6 @@ export default function AthleteCalendarSection({
               );
             })}
           </div>
-        )}
       </div>
       ) : null}
 

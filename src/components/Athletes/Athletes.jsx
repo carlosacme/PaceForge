@@ -34,7 +34,8 @@ import { AthleteListAvatar, DeviceConnectionBadges, UnreadMessagesBadge, WeeklyL
 import { useAthletePayments } from "./useAthletePayments";
 import { useAthleteChat } from "./useAthleteChat";
 import AthletePaymentsPanel, { AthletePaymentModal } from "./AthletePaymentsPanel";
-import AthleteChatPanel from "./AthleteChatPanel";
+import AthleteChatDock from "./AthleteChatDock";
+import { consumeChatOpen, subscribeChatOpen } from "../../lib/chatOpenRequest";
 import { useAthleteRaces } from "./useAthleteRaces";
 import AthleteRaceOverlays from "./AthleteRaceOverlays";
 import { useWorkoutRegistro } from "./useWorkoutRegistro";
@@ -58,13 +59,41 @@ import {
   styles,
 } from "../shared/appShared";
 
+const NO_WORKOUTS = [];
+
 function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroWorkoutId, onRegistroOpened, onAthleteWorkoutsDoneSync, onAthleteFcSync, coachDisplayName, onDeleteAthlete, notify, onOpenInviteModal }) {
   const S = styles;
   const iosApp = isIosApp();
   const athlete = (selected ? athletes.find(a => String(a.id) === String(selected.id)) : athletes[0]) || null;
   const [searchQuery, setSearchQuery] = useState("");
-  const [workouts, setWorkouts] = useState([]);
-  const [loadingWorkouts, setLoadingWorkouts] = useState(false);
+  // Los entrenos pertenecen a un atleta (`owner`): mientras cargan los del
+  // siguiente no se pintan (ni se analizan) los del anterior.
+  const athleteKey = athlete?.id != null ? String(athlete.id) : null;
+  const [workoutStore, setWorkoutStore] = useState({ owner: null, rows: NO_WORKOUTS });
+  const workoutsReady = athleteKey != null && workoutStore.owner === athleteKey;
+  const workouts = workoutsReady ? workoutStore.rows : NO_WORKOUTS;
+  const loadingWorkouts = athleteKey != null && !workoutsReady;
+  const setWorkouts = useCallback((next) => {
+    setWorkoutStore((s) => (s.owner !== athleteKey ? s : { ...s, rows: typeof next === "function" ? next(s.rows) : next }));
+  }, [athleteKey]);
+  // Entrenos ya vistos: volver a un atleta es inmediato y se refresca detrás.
+  const workoutsCacheRef = useRef(new Map());
+  useEffect(() => {
+    if (workoutStore.owner != null) workoutsCacheRef.current.set(workoutStore.owner, workoutStore.rows);
+  }, [workoutStore]);
+  // El calendario va primero. El resto de la ficha espera a que esté pintado, y
+  // lo pesado (intervals.icu) un poco más: si el coach pasa rápido entre
+  // atletas, eso ni siquiera se pide.
+  const [settled, setSettled] = useState({ detail: null, heavy: null });
+  useEffect(() => {
+    if (!workoutsReady) return undefined;
+    const t1 = setTimeout(() => setSettled((s) => ({ ...s, detail: athleteKey })), 150);
+    const t2 = setTimeout(() => setSettled((s) => ({ ...s, heavy: athleteKey })), 1200);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [workoutsReady, athleteKey]);
+  const detailReady = workoutsReady && settled.detail === athleteKey;
+  const heavyReady = workoutsReady && settled.heavy === athleteKey;
+  const detailAthleteId = detailReady ? athlete.id : null;
   const [fcMaxInput, setFcMaxInput] = useState("");
   const [fcReposoInput, setFcReposoInput] = useState("");
   const [fcSaving, setFcSaving] = useState(false);
@@ -82,17 +111,17 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   useEffect(() => {
     let cancelled = false;
     setAdjustReq(null);
-    if (!athlete?.id) return undefined;
+    if (!detailAthleteId) return undefined;
     supabase
       .from("athlete_adjust_requests")
       .select("id, reason, days, note, created_at")
-      .eq("athlete_id", athlete.id)
+      .eq("athlete_id", detailAthleteId)
       .eq("status", "pending")
       .order("created_at", { ascending: false })
       .limit(1)
       .then(({ data }) => { if (!cancelled) setAdjustReq(data?.[0] || null); }, () => {});
     return () => { cancelled = true; };
-  }, [athlete?.id]);
+  }, [detailAthleteId]);
   const dismissAdjust = async () => {
     if (!adjustReq) return;
     await supabase.from("athlete_adjust_requests").update({ status: "dismissed", resolved_at: new Date().toISOString() }).eq("id", adjustReq.id);
@@ -101,6 +130,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const [coachAthleteEvaluations, setCoachAthleteEvaluations] = useState([]);
   const athletePaymentsApi = useAthletePayments({
     athleteId: athlete?.id ?? null,
+    enabled: detailReady,
     athleteEmail: athlete?.email,
     athleteName: athlete?.name,
     coachId,
@@ -122,10 +152,10 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   useEffect(() => {
     let cancelled = false;
     setReadiness(null);
-    if (!athlete?.id || !watchOn) return undefined;
+    if (!athlete?.id || !watchOn || !heavyReady) return undefined;
     fetchReadiness(athlete.id).then((r) => { if (!cancelled) setReadiness(r); });
     return () => { cancelled = true; };
-  }, [athlete?.id, watchOn]);
+  }, [athlete?.id, watchOn, heavyReady]);
   const athleteIdsKey = athletes
     .map((a) => Number(a.id))
     .filter((n) => Number.isFinite(n))
@@ -187,11 +217,24 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     setUnreadRefresh((n) => n + 1);
   }, []);
 
+  const [chatOpen, setChatOpen] = useState(false);
+  const openChatAthleteRef = useRef(null);
+  useEffect(() => {
+    openChatAthleteRef.current = chatOpen ? athleteKey : null;
+  }, [chatOpen, athleteKey]);
+  // "Responder" en la bandeja del panel o tocar la notificación abren el chat.
+  useEffect(() => {
+    const check = () => { if (consumeChatOpen(athleteKey)) setChatOpen(true); };
+    check();
+    return subscribeChatOpen(check);
+  }, [athleteKey]);
+
   const athleteChat = useAthleteChat({
     athleteId: athlete?.id ?? null,
     athleteName: athlete?.name,
     athleteUserId: athlete?.user_id,
     coachId,
+    open: chatOpen,
     notify,
     onMarkedRead: onChatMarkedRead,
   });
@@ -229,8 +272,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   }, [athleteIdsKey, coachId, unreadRefresh]);
 
   // Un mensaje nuevo del atleta enciende el punto sin recargar la lista. Si el
-  // coach tiene ese chat abierto no se cuenta: lo esta leyendo ahora mismo y el
-  // efecto de marcar leido lo dejaria en cero un instante despues.
+  // coach tiene ese chat abierto no se cuenta: lo esta leyendo ahora mismo.
   useEffect(() => {
     if (!coachId) return undefined;
     const channel = supabase
@@ -242,13 +284,13 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           const row = payload?.new;
           if (!row || row.sender_role !== "athlete" || row.read) return;
           const key = String(row.athlete_id ?? "");
-          if (!key || key === String(athlete?.id ?? "")) return;
+          if (!key || key === openChatAthleteRef.current) return;
           setUnreadByAthlete((prev) => ({ ...prev, [key]: (Number(prev[key]) || 0) + 1 }));
         },
       )
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [coachId, athlete?.id]);
+  }, [coachId]);
 
   // Con que atleta se esta pintando el calendario ahora mismo. Lo consulta
   // refreshWorkouts al recibir la respuesta: si el coach cambio de atleta
@@ -261,50 +303,46 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   /**
    * Carga los workouts del atleta seleccionado.
    *
-   * En modo `silent` no toca el spinner ni vacia la lista si falla: se usa al
-   * volver a la app, donde ya hay un calendario en pantalla y hacerlo parpadear
-   * (o borrarlo por un fallo de red) seria peor que dejarlo como estaba.
+   * En modo `silent` no vacia la lista si falla: se usa cuando ya hay un
+   * calendario en pantalla y borrarlo por un fallo de red seria peor que
+   * dejarlo como estaba.
    */
-  const refreshWorkouts = useCallback(async (athleteId, { silent = false } = {}) => {
+  const refreshWorkouts = useCallback(async (athleteId, { silent = false, signal = null } = {}) => {
     if (!athleteId) return false;
-    if (!silent) setLoadingWorkouts(true);
-    const { data, error } = await supabase
+    let query = supabase
       .from("workouts")
       .select("*")
       .eq("athlete_id", athleteId)
       .order("scheduled_date", { ascending: true });
-    const stale = String(shownAthleteIdRef.current ?? "") !== String(athleteId);
-    if (stale) return false;
+    if (signal) query = query.abortSignal(signal);
+    const { data, error } = await query;
+    if (signal?.aborted) return false;
+    if (String(shownAthleteIdRef.current ?? "") !== String(athleteId)) return false;
     if (error) {
       console.error("Error cargando workouts:", error);
-      if (!silent) {
-        setWorkouts([]);
-        setLoadingWorkouts(false);
-      }
+      if (!silent) setWorkoutStore({ owner: String(athleteId), rows: NO_WORKOUTS });
       return false;
     }
-    setWorkouts((data || []).map(normalizeWorkoutRow));
-    if (!silent) setLoadingWorkouts(false);
+    setWorkoutStore({ owner: String(athleteId), rows: (data || []).map(normalizeWorkoutRow) });
     return true;
   }, []);
 
-  const calendarLoadedAthleteRef = useRef(null);
   useEffect(() => {
-    if (!athlete?.id) {
-      setWorkouts([]);
-      calendarLoadedAthleteRef.current = null;
-      return;
-    }
-    // Primera carga del atleta: con spinner. Resume / workoutsRefresh: silencioso.
-    const sameAthlete = String(calendarLoadedAthleteRef.current ?? "") === String(athlete.id);
-    calendarLoadedAthleteRef.current = athlete.id;
-    refreshWorkouts(athlete.id, { silent: sameAthlete });
+    if (!athlete?.id) return undefined;
+    // Ya visto: se pinta al instante lo guardado y se refresca en silencio.
+    const owner = String(athlete.id);
+    const cached = workoutsCacheRef.current.get(owner);
+    if (cached) setWorkoutStore((s) => (s.owner === owner ? s : { owner, rows: cached }));
+    // Al cambiar de atleta se cancela lo que siga en camino del anterior.
+    const ctrl = new AbortController();
+    refreshWorkouts(athlete.id, { silent: Boolean(cached), signal: ctrl.signal });
+    return () => ctrl.abort();
   }, [athlete?.id, workoutsRefresh, refreshWorkouts]);
 
   useEffect(() => {
-    setResumeUiBusy(Boolean(String(athleteChat.chatDraft || "").trim()) || Boolean(athleteCalendar.workoutPanel));
+    setResumeUiBusy(athleteChat.hasAnyDraft || Boolean(athleteCalendar.workoutPanel));
     return () => setResumeUiBusy(false);
-  }, [athleteChat.chatDraft, athleteCalendar.workoutPanel]);
+  }, [athleteChat.hasAnyDraft, athleteCalendar.workoutPanel]);
 
   useEffect(() => {
     if (!athlete?.id) {
@@ -352,6 +390,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     athlete,
     workouts,
     athleteVdot,
+    enabled: heavyReady,
     coachUserId: coachId,
     notify,
     onApplied: (row) => {
@@ -495,7 +534,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
     );
   }
   return (
-    <div style={S.page}>
+    <div style={{ ...S.page, paddingBottom: 96 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 20 }}>
         <h1 style={{ ...S.pageTitle, marginBottom: 0 }}>Atletas</h1>
         <button
@@ -803,6 +842,12 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
           <FormaFatigaPanel workouts={workouts} loadingWorkouts={loadingWorkouts} />
 
+          {/* Avisos: arriba del calendario. */}
+          <div style={{ order: 2 }}>
+          <ReadinessCard
+            readiness={readiness}
+            hasQualityToday={workouts.some((w) => String(w.scheduled_date).slice(0, 10) === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
+          />
           {(() => {
             const pending = racesNeedingRecovery({ races: athleteRaces.races || [], workouts, todayYmd: formatLocalYMD(new Date()) })[0];
             if (!pending) return null;
@@ -829,15 +874,6 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
               onApplied={() => refreshWorkouts(athlete.id, { silent: true })}
             />
           ) : null}
-          <ReadinessCard
-            readiness={readiness}
-            hasQualityToday={workouts.some((w) => String(w.scheduled_date).slice(0, 10) === formatLocalYMD(new Date()) && !w.done && ["interval", "tempo", "long", "race"].includes(w.type))}
-          />
-          <IntakeSummary athleteId={athlete?.id} />
-          <CoachPrivateNotes athleteId={athlete?.id} coachId={coachId} />
-          <BillingCard athleteId={athlete?.id} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
-          <Suspense fallback={null}><RunningFormHistory athleteId={athlete?.id} compact /></Suspense>
-          <IntensityDistribution athleteId={athlete?.id} enabled={watchOn} />
           {adjustReq ? (
             <div className="pf-adjust-req">
               <div style={{ flex: "1 1 240px", minWidth: 0 }}>
@@ -881,24 +917,31 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           {calendarSectionProps.watchConnected === true && !loadingWorkouts ? (
             <WatchHealthBanner health={watchConnectionHealth(workouts, formatLocalYMD(new Date()))} audience="coach" />
           ) : null}
+          </div>
           <AthleteCalendarSection part="grid" {...calendarSectionProps} />
-
-          <AthleteChatPanel
-            athleteName={athlete?.name}
-            coachId={coachId}
-            chatMessages={athleteChat.chatMessages}
-            chatDraft={athleteChat.chatDraft}
-            setChatDraft={athleteChat.setChatDraft}
-            chatSending={athleteChat.chatSending}
-            chatClearing={athleteChat.chatClearing}
-            sendCoachChat={athleteChat.sendCoachChat}
-            clearCoachChat={athleteChat.clearCoachChat}
-          />
+          {/* Contexto del atleta: debajo, para que al llegar no empuje el calendario. */}
+          <div style={{ order: 4, marginBottom: 24 }}>
+          <IntakeSummary athleteId={detailAthleteId} />
+          <CoachPrivateNotes athleteId={detailAthleteId} coachId={coachId} />
+          <BillingCard athleteId={detailAthleteId} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
+          <Suspense fallback={null}><RunningFormHistory athleteId={detailAthleteId} compact /></Suspense>
+          <IntensityDistribution athleteId={athlete?.id} enabled={watchOn && heavyReady} />
+          </div>
 
         </div>
       </div>
 
       <AthleteCalendarSection part="overlays" {...calendarSectionProps} />
+
+      <AthleteChatDock
+        athlete={athlete}
+        coachId={coachId}
+        open={chatOpen}
+        onOpen={() => setChatOpen(true)}
+        onClose={() => setChatOpen(false)}
+        unread={Number(unreadByAthlete[athleteKey]) || 0}
+        chat={athleteChat}
+      />
 
       <AthleteRaceOverlays
         raceCtxMenu={athleteRaces.raceCtxMenu}

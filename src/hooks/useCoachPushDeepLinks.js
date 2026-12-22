@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { Capacitor } from "@capacitor/core";
 import { isIosApp } from "../lib/platform";
+import { requestChatOpen } from "../lib/chatOpenRequest";
 import { registerFcmToken } from "../components/shared/appShared";
 import {
   initMessaging,
@@ -209,6 +210,7 @@ export function useCoachPushDeepLinks({
     if (type === "coach_workout_completed" && data?.workout_id) {
       setPendingRegistroWorkoutId(String(data.workout_id));
     }
+    if (type === "coach_chat" && athleteId) requestChatOpen(athleteId);
     // coach_watch_sync_miss: mismo destino (ficha del atleta), sin abrir registro.
     return true;
   }, [athletes, setView, setViewRestored, setSelectedAthlete, setPendingRegistroWorkoutId]);

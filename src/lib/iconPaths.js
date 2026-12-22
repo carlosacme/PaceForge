@@ -10,6 +10,7 @@ export const ICON_PATHS = {
   trophy: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4",
   bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
   user: "M20 21v-1a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v1M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  send: "M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z",
   chat: "M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z",
   watch: "M8 6h8v12H8zM9 6V3h6v3M9 18v3h6v-3M12 10v2.5l1.5 1",
   chart: "M4 20V10M10 20V4M16 20v-7M22 20H2",
