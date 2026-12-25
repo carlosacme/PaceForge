@@ -23,6 +23,8 @@ const DAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
  */
 export default function AthleteCalendarSection({
   loadingWorkouts,
+  unplannedByDate = {},
+  onOpenUnplanned = null,
   watchConnected = null,
   racesByDate,
   onOpenRaceModal,
@@ -324,6 +326,18 @@ export default function AthleteCalendarSection({
                       </button>
                     );
                   })}
+                  {(unplannedByDate[ymd] || []).map((u) => (
+                    <button
+                      key={`u-${u.id}`}
+                      type="button"
+                      className="pf-cal-free"
+                      onClick={() => onOpenUnplanned?.(u)}
+                      title={`Carrera sin entreno programado${Number(u.distance_km) > 0 ? ` · ${Number(u.distance_km).toFixed(1)} km` : ""} · toca para ver el detalle`}
+                    >
+                      <span className="t">🏃 Sin programar</span>
+                      {Number(u.distance_km) > 0 ? <span className="k">{Number(u.distance_km).toFixed(1)} km</span> : null}
+                    </button>
+                  ))}
                   {dayWorkouts.length > 3 ? (
                     <div style={{ fontSize: ".5em", color: "#94a3b8", textAlign: "center", fontWeight: 700 }}>+{dayWorkouts.length - 3}</div>
                   ) : null}

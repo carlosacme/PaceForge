@@ -289,7 +289,9 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
           "Content-Type": "application/json",
           Authorization: `Bearer ${session?.access_token}`,
         },
-        body: JSON.stringify({ action: "activity-map", athlete_id: w.athlete_id, workout_id: w.id }),
+        body: JSON.stringify(w.unplanned_id
+          ? { action: "activity-map", athlete_id: w.athlete_id, unplanned_id: w.unplanned_id }
+          : { action: "activity-map", athlete_id: w.athlete_id, workout_id: w.id }),
       });
       const data = await resp.json().catch(() => ({}));
       if (ticket !== abortRef.current) return;

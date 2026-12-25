@@ -20,6 +20,7 @@ import CoachAttentionInbox from "./CoachAttentionInbox";
 import GroupWeekView from "./GroupWeekView";
 import TeamAdherenceCard from "./TeamAdherenceCard";
 const CoachQuickWorkout = lazy(() => import("./CoachQuickWorkout"));
+const UnplannedRunDetailModal = lazy(() => import("./shared/UnplannedRunDetailModal"));
 import { pushToWatch } from "../lib/watchPushClient";
 import { formatCoachSessionLines, formatRpeValue, formatYmdLongEs, weekRpeAverages, weekSessionBreakdown } from "../../lib/weekStats.js";
 import CoachRequestsInbox from "./CoachRequestsInbox";
@@ -92,6 +93,7 @@ function Dashboard({
   const [adjustRequests, setAdjustRequests] = useState([]);
   const [billingRows, setBillingRows] = useState({ billing: null, payments: null });
   const [unplannedRuns, setUnplannedRuns] = useState([]);
+  const [unplannedOpen, setUnplannedOpen] = useState(null);
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -213,7 +215,7 @@ function Dashboard({
         const from7 = formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
         const { data: uData, error: uErr } = await supabase
           .from("unplanned_activities")
-          .select("id, athlete_id, activity_date, distance_km, duration_min, avg_pace_s")
+          .select("id, athlete_id, activity_id, activity_date, name, sport, distance_km, duration_min, avg_pace_s, avg_hr, max_hr, elevation_m, started_at")
           .gte("activity_date", from7);
         setUnplannedRuns(uErr ? [] : (uData || []));
 
@@ -365,6 +367,7 @@ function Dashboard({
           onOpenAthlete={(a) => a && onSelect(a)}
           onOpenWorkout={(a, w, anchor) => a && w && setQuickWorkout({ athlete: a, workoutId: w.id, anchor })}
           unplanned={unplannedRuns}
+          onOpenUnplanned={(a, u) => setUnplannedOpen({ athlete: a, run: u })}
         />
       ) : null}
       <TeamAdherenceCard
@@ -373,6 +376,16 @@ function Dashboard({
         todayYmd={formatLocalYMD(new Date())}
         onOpenAthlete={(a) => a && onSelect(a)}
       />
+      {unplannedOpen ? (
+        <Suspense fallback={null}>
+          <UnplannedRunDetailModal
+            run={unplannedOpen.run}
+            athleteName={unplannedOpen.athlete?.name || ""}
+            vdot={unplannedOpen.athlete?.vdot || null}
+            onClose={() => setUnplannedOpen(null)}
+          />
+        </Suspense>
+      ) : null}
       {quickWorkout ? (
         <Suspense fallback={null}>
           <CoachQuickWorkout
