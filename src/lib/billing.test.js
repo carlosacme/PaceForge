@@ -51,3 +51,14 @@ test("bandeja del coach: alerta solo si está vencida", async () => {
   assert.match(pays[0].title, /diciembre/);
   assert.match(pays[0].detail, /hace 5 días/);
 });
+
+test("bandeja del coach: carreras sin programar de la semana", async () => {
+  const { buildCoachAlerts } = await import("../../lib/coachAlerts.js");
+  const a = buildCoachAlerts({
+    athletes: [{ id: 96, name: "Leonee" }], todayYmd: "2026-12-26", upcomingLoaded: false,
+    unplanned: [{ athlete_id: 96, activity_date: "2026-12-25", distance_km: 6.02 }, { athlete_id: 96, activity_date: "2026-12-21", distance_km: 5 }],
+  }).filter((x) => x.kind === "free");
+  assert.equal(a.length, 1);
+  assert.match(a[0].title, /2 carreras/);
+  assert.match(a[0].detail, /11 km · última el 25\/12/);
+});

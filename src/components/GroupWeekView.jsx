@@ -8,7 +8,7 @@ const kmOf = (w) => Number(w.actual_distance_km) > 0 ? Number(w.actual_distance_
  * Semana de un grupo (o de todos): una fila por atleta, una columna por día,
  * con el entreno, sus km y si ya está hecho. Usa los entrenos que el panel ya cargó.
  */
-export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, todayYmd, onOpenAthlete, onOpenWorkout = null }) {
+export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, todayYmd, onOpenAthlete, onOpenWorkout = null, unplanned = [] }) {
   const { groups } = useAthleteGroups(true);
   const [groupId, setGroupId] = useState("all");
   const days = useMemo(() => {
@@ -65,6 +65,20 @@ export default function GroupWeekView({ athletes, weekWorkouts, weekStartYmd, to
                           </button>
                         );
                       })}
+                      {(unplanned || [])
+                        .filter((u) => String(u.athlete_id) === String(a.id) && String(u.activity_date).slice(0, 10) === d)
+                        .map((u) => (
+                          <button
+                            key={`u-${u.id}`}
+                            type="button"
+                            className="w is-free"
+                            title="Carrera sin entreno programado · toca para ver la ficha"
+                            onClick={() => onOpenAthlete?.(a)}
+                          >
+                            <span className="t">🏃 Sin programar</span>
+                            <span className="k">{Number(u.distance_km) > 0 ? `${Number(u.distance_km).toFixed(1)} km` : ""}</span>
+                          </button>
+                        ))}
                     </td>
                   );
                 })}
