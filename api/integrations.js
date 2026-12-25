@@ -663,6 +663,8 @@ async function pullActivityCore(athleteId, workoutId) {
 
   const best = pickBestActivity(activities);
   if (!best) return { ok: true, found: false };
+  // Una carrera no se le pone a una sesión de fuerza/movilidad.
+  if (!isRunWorkout(w)) return { ok: true, found: false, reason: "entreno sin carrera" };
 
   const patch = mapActivityToActual(best);
   await sb(`workouts?id=eq.${workoutId}`, {
