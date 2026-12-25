@@ -1063,12 +1063,14 @@ async function actionActivityIntervals(res, athleteId, activityId) {
  * streams latlng + distance + time (alineados, ≤ 2000 puntos) para colorear
  * el recorrido por ritmo y sacar los parciales por km.
  */
-async function actionActivityMap(res, athleteId, workoutId) {
-  if (!workoutId) return jsonError(res, 400, "Falta 'workout_id'");
+async function actionActivityMap(res, athleteId, workoutId, unplannedId = null) {
+  if (!workoutId && !unplannedId) return jsonError(res, 400, "Falta 'workout_id'");
 
-  const rows = await sb(
-    `workouts?id=eq.${encodeURIComponent(workoutId)}&select=id,athlete_id,intervals_activity_id`
-  );
+  // Carrera sin entreno programado: misma ruta, leída desde unplanned_activities.
+  const rows = unplannedId
+    ? ((await sb(`unplanned_activities?id=eq.${encodeURIComponent(unplannedId)}&select=id,athlete_id,activity_id`)) || [])
+        .map((u) => ({ id: u.id, athlete_id: u.athlete_id, intervals_activity_id: u.activity_id }))
+    : await sb(`workouts?id=eq.${encodeURIComponent(workoutId)}&select=id,athlete_id,intervals_activity_id`);
   const w = rows?.[0];
   if (!w) return jsonError(res, 404, "Workout no encontrado");
   if (String(w.athlete_id) !== String(athleteId)) {
@@ -1464,7 +1466,7 @@ export default async function handler(req, res) {
       case "delete-workout": return await actionDeleteWorkoutEvents(res, athlete_id, body.workout_ids ?? body.workout_id);
       case "pull-activity": return await actionPullActivity(res, athlete_id, body.workout_id);
       case "activity-intervals": return await actionActivityIntervals(res, athlete_id, body.activity_id);
-      case "activity-map":  return await actionActivityMap(res, athlete_id, body.workout_id);
+      case "activity-map":  return await actionActivityMap(res, athlete_id, body.workout_id, body.unplanned_id);
       case "vdot-resync":   return await actionVdotResync(res, athlete_id);
       case "sync-now":      return await actionSyncNow(res, athlete_id);
       case "oauth-start":   return await actionOauthStart(res, athlete_id, user.id);

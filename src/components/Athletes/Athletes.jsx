@@ -18,6 +18,8 @@ import IntakeSummary from "./IntakeSummary";
 import CoachPrivateNotes from "./CoachPrivateNotes";
 import BillingCard from "./BillingCard";
 import UnplannedRunsList from "./UnplannedRunsList";
+import useUnplannedRuns from "../../hooks/useUnplannedRuns";
+const UnplannedRunDetailModal = lazy(() => import("../shared/UnplannedRunDetailModal"));
 import RecoveryModal from "./RecoveryModal";
 import { racesNeedingRecovery } from "../../lib/postRaceRecovery";
 import { fetchReadiness } from "../../lib/readinessClient";
@@ -95,6 +97,14 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
   const detailReady = workoutsReady && settled.detail === athleteKey;
   const heavyReady = workoutsReady && settled.heavy === athleteKey;
   const detailAthleteId = detailReady ? athlete.id : null;
+  // Carreras sin entreno programado: calendario, lista y detalle.
+  const unplannedRuns = useUnplannedRuns(detailAthleteId);
+  const unplannedByDate = useMemo(() => {
+    const m = {};
+    for (const u of unplannedRuns) (m[String(u.activity_date).slice(0, 10)] ||= []).push(u);
+    return m;
+  }, [unplannedRuns]);
+  const [unplannedOpen, setUnplannedOpen] = useState(null);
   const [fcMaxInput, setFcMaxInput] = useState("");
   const [fcReposoInput, setFcReposoInput] = useState("");
   const [fcSaving, setFcSaving] = useState(false);
@@ -500,6 +510,8 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
 
   const calendarSectionProps = {
     ...athleteCalendar,
+    unplannedByDate,
+    onOpenUnplanned: setUnplannedOpen,
     loadingWorkouts,
     // true/false solo cuando el mapa de conexiones cargó; null = no se sabe.
     watchConnected: deviceConnectionsReady && athlete
@@ -926,7 +938,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           <CoachPrivateNotes athleteId={detailAthleteId} coachId={coachId} />
           <BillingCard athleteId={detailAthleteId} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
           <Suspense fallback={null}><RunningFormHistory athleteId={detailAthleteId} compact /></Suspense>
-          <UnplannedRunsList athleteId={detailAthleteId} />
+          <UnplannedRunsList rows={unplannedRuns} onOpen={setUnplannedOpen} />
           <IntensityDistribution athleteId={athlete?.id} enabled={watchOn && heavyReady} />
           </div>
 
@@ -934,6 +946,11 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
       </div>
 
       <AthleteCalendarSection part="overlays" {...calendarSectionProps} />
+      {unplannedOpen ? (
+        <Suspense fallback={null}>
+          <UnplannedRunDetailModal run={unplannedOpen} athleteName={athlete?.name || ""} vdot={athlete?.vdot || null} onClose={() => setUnplannedOpen(null)} />
+        </Suspense>
+      ) : null}
 
       <AthleteChatDock
         athlete={athlete}
