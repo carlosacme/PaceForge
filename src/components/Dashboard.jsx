@@ -91,6 +91,7 @@ function Dashboard({
   const [upcomingRaces, setUpcomingRaces] = useState(null);
   const [adjustRequests, setAdjustRequests] = useState([]);
   const [billingRows, setBillingRows] = useState({ billing: null, payments: null });
+  const [unplannedRuns, setUnplannedRuns] = useState([]);
   // Bandeja "Requiere tu atención": próximos 7 días + chats sin leer.
   const [upcomingWorkouts, setUpcomingWorkouts] = useState(null);
   const [unreadByAthlete, setUnreadByAthlete] = useState({});
@@ -208,6 +209,14 @@ function Dashboard({
           .eq("status", "pending");
         setAdjustRequests(aqData || []);
 
+        // Carreras sin entreno programado (últimos 7 días). Tabla nueva: best effort.
+        const from7 = formatLocalYMD(new Date(today.getFullYear(), today.getMonth(), today.getDate() - 7));
+        const { data: uData, error: uErr } = await supabase
+          .from("unplanned_activities")
+          .select("id, athlete_id, activity_date, distance_km, duration_min, avg_pace_s")
+          .gte("activity_date", from7);
+        setUnplannedRuns(uErr ? [] : (uData || []));
+
         // Cuotas (tablas nuevas: best effort; RLS limita a sus atletas).
         const { data: bData, error: bErr } = await supabase
           .from("athlete_billing")
@@ -292,13 +301,14 @@ function Dashboard({
     adjustRequests,
     billing: billingRows.billing,
     payments: billingRows.payments,
+    unplanned: unplannedRuns,
     readinessById,
     upcomingWorkouts: upcomingWorkouts || [],
     upcomingLoaded: upcomingWorkouts != null,
     unreadByAthlete,
     watchConnectedIds,
     todayYmd: formatLocalYMD(new Date()),
-  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests, readinessById, billingRows]);
+  }), [athletes, weekWorkouts, upcomingWorkouts, unreadByAthlete, watchConnectedIds, historyWorkouts, upcomingRaces, adjustRequests, readinessById, billingRows, unplannedRuns]);
 
   const maxWeeklyKm = useMemo(
     () => Math.max(1, ...athleteRows.map((r) => r.km.planned)),
@@ -354,6 +364,7 @@ function Dashboard({
           todayYmd={formatLocalYMD(new Date())}
           onOpenAthlete={(a) => a && onSelect(a)}
           onOpenWorkout={(a, w, anchor) => a && w && setQuickWorkout({ athlete: a, workoutId: w.id, anchor })}
+          unplanned={unplannedRuns}
         />
       ) : null}
       <TeamAdherenceCard

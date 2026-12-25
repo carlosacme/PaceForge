@@ -17,6 +17,7 @@ import IntensityDistribution from "../shared/IntensityDistribution";
 import IntakeSummary from "./IntakeSummary";
 import CoachPrivateNotes from "./CoachPrivateNotes";
 import BillingCard from "./BillingCard";
+import UnplannedRunsList from "./UnplannedRunsList";
 import RecoveryModal from "./RecoveryModal";
 import { racesNeedingRecovery } from "../../lib/postRaceRecovery";
 import { fetchReadiness } from "../../lib/readinessClient";
@@ -925,6 +926,7 @@ function Athletes({ athletes, selected, onSelect, workoutsRefresh, openRegistroW
           <CoachPrivateNotes athleteId={detailAthleteId} coachId={coachId} />
           <BillingCard athleteId={detailAthleteId} notify={notify} payments={athletePaymentsApi.athletePayments} onRegisterPayment={athletePaymentsApi.openPaymentModal} />
           <Suspense fallback={null}><RunningFormHistory athleteId={detailAthleteId} compact /></Suspense>
+          <UnplannedRunsList athleteId={detailAthleteId} />
           <IntensityDistribution athleteId={athlete?.id} enabled={watchOn && heavyReady} />
           </div>
 

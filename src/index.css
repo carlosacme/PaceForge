@@ -358,6 +358,8 @@ html.pf-dark .pf-coach-notes textarea { background: #1e293b; border-color: #3341
 .pf-groupweek td.is-today { background: #fff7ed; }
 .pf-groupweek .w { display: grid; gap: 1px; padding: 4px 6px; border-radius: 6px; background: #fff; border: 0; border-left: 3px solid #94a3b8; margin-bottom: 3px; width: 100%; text-align: left; font: inherit; cursor: pointer; }
 .pf-groupweek .w:hover { background: #f1f5f9; }
+.pf-groupweek .w.is-free { border-left-color: #8b5cf6; background: #f5f3ff; }
+html.pf-dark .pf-groupweek .w.is-free { background: #2e1065; }
 .pf-groupweek .w:focus-visible { outline: 2px solid #f97316; outline-offset: 1px; }
 .pf-groupweek .w .t { font-weight: 700; color: #0f172a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 110px; }
 .pf-groupweek .w .k { color: #64748b; }
@@ -444,6 +446,16 @@ html.pf-dark .pf-weekly { background: #0f172a; border-color: #334155; }
 html.pf-dark .pf-weekly-head .t, html.pf-dark .pf-weekly-stats b:not(.up):not(.down), html.pf-dark .pf-weekly-next { color: #f1f5f9; }
 html.pf-dark .pf-weekly-stats > div { background: #1e293b; }
 html.pf-dark .pf-weekly-body { color: #cbd5e1; }
+
+/* Carreras sin programar (ficha del atleta) */
+.pf-unplanned-list { display: grid; gap: 4px; margin-top: 8px; font-size: .84em; color: #334155; }
+.pf-unplanned-list .row { display: grid; grid-template-columns: 1.3fr 1fr .8fr 1fr .8fr; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid #f1f5f9; }
+.pf-unplanned-list .row b { color: #6d28d9; }
+.pf-unplanned-list .d { color: #64748b; text-transform: capitalize; }
+.pf-unplanned-list .hint { font-size: .9em; color: #64748b; margin-top: 4px; }
+html.pf-dark .pf-unplanned-list { color: #cbd5e1; }
+html.pf-dark .pf-unplanned-list .row { border-color: #1e293b; }
+html.pf-dark .pf-unplanned-list .row b { color: #c4b5fd; }
 
 /* ios-app */
 /* Reglas activas solo con <html class="ios-app">, que main.jsx pone si isIosApp(). */
