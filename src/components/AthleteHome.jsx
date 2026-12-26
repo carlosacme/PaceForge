@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { IOS_FEATURE_UNAVAILABLE, isIosApp, soloAthleteIosLocked } from "../lib/platform";
 import IosNoAccessScreen from "./IosNoAccessScreen";
 import WeatherWidget, { useWeather } from "./WeatherWidget";
+import { shareAthleteWeatherZone } from "../lib/weatherZone";
 import InstallAppButton from "./InstallAppButton";
 import CoachLinkActions from "./AthleteHome/CoachLinkActions";
 import AchievementsGrid from "./AthleteHome/AchievementsGrid";
@@ -178,6 +179,8 @@ export default function AthleteHome({ profile }) {
     typeof localStorage !== "undefined" && localStorage.getItem("raf_push_invite_dismissed") === "1",
   );
   const { weather, geo: weatherGeo, getWorkoutWeatherNote } = useWeather();
+  // Su coach ve el clima de la zona del atleta (redondeada a ~11 km).
+  useEffect(() => { shareAthleteWeatherZone(weather, weatherGeo); }, [weather, weatherGeo]);
   const [intervalsConnected, setIntervalsConnected] = useState(false);
   const [intervalsRefreshNonce, setIntervalsRefreshNonce] = useState(0);
   const [findCoachCodeInput, setFindCoachCodeInput] = useState("");
