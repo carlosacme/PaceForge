@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { getCurrentCoords, geoNoticeText, geoCanRetry } from "../lib/geo";
 import { authApiFetch } from "./shared/appShared";
+import { supabase } from "../lib/supabase";
 
 const INTENSITY_STYLES = {
  normal: { bg: "rgba(34,197,94,.1)", border: "rgba(34,197,94,.4)", color: "#166534", icon: "" },
@@ -49,8 +50,30 @@ const formatLocationLabel = (w, approximate = false) => {
   return "Tu ubicacion (" + lat.toFixed(4) + ", " + lon.toFixed(4) + ")";
 };
 
-/** Ubicacion + clima. Compartido por el widget y el hook useWeather. */
-function useWeatherData() {
+// Zona del atleta más vieja que esto no se muestra (el atleta pudo mudarse o viajar).
+const ATHLETE_ZONE_MAX_AGE_MS = 21 * 86400000;
+
+/** Zona aproximada que guardó la app del atleta, o null si no hay o es vieja. */
+async function athleteZoneCoords(athleteId) {
+  try {
+    const { data, error } = await supabase
+      .from("athlete_weather_location")
+      .select("lat, lon, updated_at")
+      .eq("athlete_id", athleteId)
+      .maybeSingle();
+    if (error || !data) return null;
+    if (Date.now() - new Date(data.updated_at).getTime() > ATHLETE_ZONE_MAX_AGE_MS) return null;
+    return { lat: Number(data.lat), lon: Number(data.lon), approximate: false, reason: null };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Ubicacion + clima. Compartido por el widget y el hook useWeather.
+ * Con athleteId (vista del coach) usa la zona del atleta; sin ella no muestra nada.
+ */
+function useWeatherData(athleteId = null) {
   const [weather, setWeather] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -61,8 +84,16 @@ function useWeatherData() {
     let cancelled = false;
     (async () => {
       setLoading(true);
-      const coords = await getCurrentCoords({ force: attempt > 0 });
+      setWeather(null);
+      const coords = athleteId
+        ? await athleteZoneCoords(athleteId)
+        : await getCurrentCoords({ force: attempt > 0 });
       if (cancelled) return;
+      if (!coords) {
+        setError("Sin zona del atleta");
+        setLoading(false);
+        return;
+      }
       setGeo({ approximate: coords.approximate, reason: coords.reason });
       try {
         const res = await authApiFetch("/api/weather?lat=" + coords.lat + "&lon=" + coords.lon);
@@ -78,7 +109,7 @@ function useWeatherData() {
       }
     })();
     return () => { cancelled = true; };
-  }, [attempt]);
+  }, [attempt, athleteId]);
 
   // Reintento: en nativo vuelve a lanzar requestPermissions, asi que sirve
   // como boton "permitir ubicacion".
@@ -104,8 +135,12 @@ function GeoNotice({ reason, onRetry, color }) {
   );
 }
 
-export default function WeatherWidget({ compact = false }) {
-  const { weather, loading, error, geo, retry } = useWeatherData();
+export default function WeatherWidget({ compact = false, athleteId = null, athleteName = "" }) {
+  const { weather, loading, error, geo, retry } = useWeatherData(athleteId);
+  const first = String(athleteName || "").trim().split(/\s+/)[0];
+  const label = athleteId
+    ? `${first ? `Zona de ${first}` : "Zona del atleta"}${weather?.placeName ? ` · ${weather.placeName}` : ""}`
+    : formatLocationLabel(weather, geo.approximate);
 
   if (loading) return (
     <div style={{ padding: "10px 14px", borderRadius: 10, background: "#f1f5f9", border: "1px solid #e2e8f0", fontSize: ".78em", color: "#64748b" }}>
@@ -123,7 +158,7 @@ export default function WeatherWidget({ compact = false }) {
         <img src={"https://openweathermap.org/img/wn/" + weather.icon + ".png"} alt={weather.description} style={{ width: 32, height: 32 }} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: ".78em", fontWeight: 800, color: st.color }}>
-            {formatLocationLabel(weather, geo.approximate)} - {weather.temp}C - {weather.humidity}% hum
+            {label} - {weather.temp}C - {weather.humidity}% hum
           </div>
           <div style={{ fontSize: ".72em", color: st.color, marginTop: 2, lineHeight: 1.4 }}>
             {st.icon} {weather.advice}
@@ -140,7 +175,7 @@ export default function WeatherWidget({ compact = false }) {
         <img src={"https://openweathermap.org/img/wn/" + weather.icon + "@2x.png"} alt={weather.description} style={{ width: 48, height: 48 }} />
         <div>
           <div style={{ fontSize: ".72em", fontWeight: 800, color: st.color, textTransform: "uppercase", letterSpacing: ".1em" }}>
-            {formatLocationLabel(weather, geo.approximate)}
+            {label}
           </div>
           <div style={{ fontSize: "1.6em", fontWeight: 900, color: st.color, lineHeight: 1 }}>
             {weather.temp} C
