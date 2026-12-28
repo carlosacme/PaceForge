@@ -8,6 +8,12 @@
 	<string>es</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>RunningApexFlow usa tu ubicación para mostrarte el clima de tu zona de entrenamiento.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>RunningApexFlow usa la cámara para que puedas tomar tu foto de perfil.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>RunningApexFlow guarda en tus fotos las imágenes y videos de tus entrenamientos que decidas conservar.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>CFBundleDisplayName</key>
         <string>RunningApexFlow</string>
 	<key>CFBundleExecutable</key>

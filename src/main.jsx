@@ -7,9 +7,11 @@ import App from "./App.jsx";
 import InstallPwaBanner from "./components/InstallPwaBanner";
 import { startNativeBuildUpdateWatcher } from "./lib/nativeBuildUpdate";
 import { applyIosDocumentShell } from "./lib/platform";
+import { installBundledIosApi } from "./lib/iosBundledApi";
 import { posthogInitOptions } from "./lib/posthogPrivacy";
 import { reloadForNewBuild, cleanCacheBuster } from "./lib/staleBuild";
 
+installBundledIosApi();
 applyIosDocumentShell();
 cleanCacheBuster();
 // Un archivo de la versión anterior ya no existe (deploy nuevo): recargar una vez.

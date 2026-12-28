@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { deleteOwnAccountFlow } from "../../lib/deleteOwnAccount.js";
 import LegalDocDialog, { LegalDocAnchor } from "./LegalDocDialog";
+import { publicOrigin } from "../lib/platform";
 
 /**
  * Sección "Cuenta" con eliminación irreversible (Google Play).
@@ -107,7 +108,7 @@ export default function DeleteAccountSection({ notify, cardStyle }) {
         </button>
         <p style={{ margin: "10px 0 0", fontSize: ".72em", color: "#94a3b8" }}>
           Más info:{" "}
-          <a href="/eliminar-cuenta" target="_blank" rel="noopener noreferrer" style={{ color: "#ff8a3d", fontWeight: 700 }}>
+          <a href={`${publicOrigin()}/eliminar-cuenta`} target="_blank" rel="noopener noreferrer" style={{ color: "#ff8a3d", fontWeight: 700 }}>
             runningapexflow.com/eliminar-cuenta
           </a>
         </p>

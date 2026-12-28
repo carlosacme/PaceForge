@@ -13,6 +13,22 @@ export function isIosApp() {
   }
 }
 
+/** Sitio público: enlaces de correo, páginas legales y API. */
+export const SITE_ORIGIN = "https://www.runningapexflow.com";
+
+/**
+ * True si la app de iPhone corre con la interfaz empaquetada (capacitor://localhost)
+ * y no cargada desde el sitio. En web y Android siempre es false.
+ */
+export function isBundledIosApp(loc = globalThis.location) {
+  return isIosApp() && loc?.protocol === "capacitor:";
+}
+
+/** Origen público para enlaces que se abren fuera de la app. */
+export function publicOrigin(loc = globalThis.location) {
+  return isBundledIosApp(loc) ? SITE_ORIGIN : loc?.origin || "";
+}
+
 export const IOS_FEATURE_UNAVAILABLE =
   "Esta función no está disponible en tu cuenta. Escríbenos a soporte@runningapexflow.com.";
 
