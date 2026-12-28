@@ -42,10 +42,11 @@ describe("barra del teclado de iOS en el chat del coach", () => {
     platform.current = "ios";
     vv.height = window.innerHeight - 336;
     expect(await focusChat()).toBe(false);
+    expect(host.querySelector(".raf-chat").classList.contains("has-ios-keyboard")).toBe(true);
     platform.current = "android";
-    vv.height = window.innerHeight;
     act(() => root.unmount());
     root = createRoot(host);
     expect(await focusChat()).toBe(false);
+    expect(host.querySelector(".raf-chat").classList.contains("has-ios-keyboard")).toBe(false);
   });
 });

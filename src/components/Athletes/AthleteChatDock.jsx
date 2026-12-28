@@ -67,7 +67,9 @@ export default function AthleteChatDock({ athlete, coachId, open, onOpen, onClos
       // Con teclado físico, iOS pone su barra ^ v ✓ encima del cuadro y no la
       // descuenta de visualViewport: se le reserva espacio (ver CSS).
       const typing = isIosApp() && document.activeElement === inputRef.current;
-      el.classList.toggle("has-ios-bar", typing && window.innerHeight - vv.height < KEYBOARD_MIN_PX);
+      const keyboardOnScreen = window.innerHeight - vv.height >= KEYBOARD_MIN_PX;
+      el.classList.toggle("has-ios-bar", typing && !keyboardOnScreen);
+      el.classList.toggle("has-ios-keyboard", isIosApp() && keyboardOnScreen);
       if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     };
     sync();
@@ -82,7 +84,7 @@ export default function AthleteChatDock({ athlete, coachId, open, onOpen, onClos
       vv.removeEventListener("resize", sync);
       vv.removeEventListener("scroll", sync);
       el.style.top = ""; el.style.bottom = ""; el.style.height = "";
-      el.classList.remove("has-ios-bar");
+      el.classList.remove("has-ios-bar", "has-ios-keyboard");
     };
   }, [open]);
 
