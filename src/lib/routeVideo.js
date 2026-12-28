@@ -11,8 +11,9 @@ import { replayAt, segmentsUpTo, fmtClock } from "./routeMap.js";
 
 export const VIDEO_W = 720;
 export const VIDEO_H = 1280;
-export const VIDEO_SECONDS = 15;
-const ROUTE_SECONDS = 11.5;
+// ~42 s: el recorrido se dibuja en 36 s y el resumen queda 6 s en pantalla.
+export const VIDEO_SECONDS = 42;
+const ROUTE_SECONDS = 36;
 
 const NAVY = "#0d1f38";
 const NAVY_2 = "#16305a";
@@ -239,7 +240,7 @@ export function recordRouteVideo(scene, { onProgress, fps = 30 } = {}) {
     const full = { ...scene, project };
     drawRouteVideoFrame(ctx, full, 0);
     const stream = canvas.captureStream(fps);
-    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
+    const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 3_000_000 });
     const chunks = [];
     rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
     rec.onerror = (e) => reject(e?.error || new Error("Error al grabar"));

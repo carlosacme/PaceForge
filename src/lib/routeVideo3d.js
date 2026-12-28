@@ -9,10 +9,11 @@
 import { replayAt, fmtClock, smoothByDistance } from "./routeMap.js";
 import { VIDEO_W, VIDEO_H, pickVideoMime } from "./routeVideo.js";
 
-export const INTRO_S = 2;
-export const FOLLOW_S = 11.5;
-export const OUTRO_S = 1.8;
-export const SUMMARY_S = 3.2;
+// ~41,5 s en total (antes ~18,5 s): más tiempo siguiendo el recorrido.
+export const INTRO_S = 3;
+export const FOLLOW_S = 32;
+export const OUTRO_S = 2.5;
+export const SUMMARY_S = 4;
 export const VIDEO_3D_SECONDS = INTRO_S + FOLLOW_S + OUTRO_S + SUMMARY_S;
 
 /** El mapa se dibuja a la mitad en CSS y con densidad 2: rótulos legibles en el celular. */
@@ -430,7 +431,7 @@ export async function recordRouteVideo3d(input, { onProgress, fps = 30 } = {}) {
     const ctx = canvas.getContext("2d");
     drawFrame3d(ctx, view, 0);
     return await new Promise((resolve, reject) => {
-      const rec = new MediaRecorder(canvas.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 8_000_000 });
+      const rec = new MediaRecorder(canvas.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 5_000_000 });
       const chunks = [];
       rec.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
       rec.onerror = (e) => reject(e?.error || new Error("Error al grabar"));

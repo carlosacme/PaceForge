@@ -502,7 +502,7 @@ export default function WorkoutRouteMap({ workout, vdot = null, autoLoad = true,
                     <Icon name="camera" size={16} />
                     {video.busy ? ` Creando video… ${video.pct} %` : videoFile ? " Crear de nuevo" : " Crear video para compartir"}
                   </button>
-                  {video.busy ? <span className="hint">{video3d ? "Tarda cerca de un minuto" : "Tarda unos 15 segundos"}; no cierres esta pantalla.</span> : null}
+                  {video.busy ? <span className="hint">{video3d ? "Tarda cerca de un minuto y medio" : "Tarda unos 45 segundos"}; no cierres esta pantalla.</span> : null}
                   {videoFile && !video.busy ? (
                     <div className="pf-route-video-ready">
                       <video src={videoFile.url} playsInline muted loop autoPlay aria-label="Vista previa del video" />
