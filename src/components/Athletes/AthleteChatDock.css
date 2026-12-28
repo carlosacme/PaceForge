@@ -44,6 +44,8 @@
   .raf-chat { inset: 0; width: auto; height: auto; z-index: 130; border: 0; border-radius: 0; }
   .raf-chat-head { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
   .raf-chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  /* Barra ^ v ✓ de iOS con teclado físico: mide unos 56 px desde el borde. */
+  .raf-chat.has-ios-bar .raf-chat-foot { padding-bottom: 68px; }
 }
 
 html.pf-dark .raf-chat, html.pf-dark .raf-chat-foot { background: #131c2b; color: #e8edf4; border-color: #2a364a; }
