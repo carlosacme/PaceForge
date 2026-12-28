@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
-import { isIosApp } from "../lib/platform";
+import { isIosApp, publicOrigin } from "../lib/platform";
 import { CONFIRM_EMAIL_PATH, goToSignupConfirmScreen } from "../lib/authRoutes";
 import LegalDocDialog, { LegalDocAnchor } from "./LegalDocDialog";
 import { signupUserData } from "../lib/signupConsent";
@@ -292,7 +292,7 @@ export default function AuthLanding({
 
         // Forzar aterrizaje en /auth/confirm (codigo o token_hash), no depender
         // solo de Site URL / plantilla de Supabase.
-        const origin = typeof window !== "undefined" ? window.location.origin : "";
+        const origin = publicOrigin();
         const { data, error } = await (async () => {
           try {
             return await withAuthLockRetry(async () => {
@@ -480,7 +480,7 @@ export default function AuthLanding({
       setAuthError("Escribe el correo de tu cuenta y vuelve a pulsar «¿Olvidaste tu contraseña?».");
       return;
     }
-    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const origin = publicOrigin();
     // El ?type=recovery viaja de vuelta en el enlace y hace que la pantalla de
     // nueva contraseña se muestre aunque el hash con los tokens ya se haya
     // consumido (o el navegador lo pierda).

@@ -44,6 +44,11 @@
   .raf-chat { inset: 0; width: auto; height: auto; z-index: 130; border: 0; border-radius: 0; }
   .raf-chat-head { padding-top: calc(10px + env(safe-area-inset-top, 0px)); }
   .raf-chat-foot { padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+  /* Barra ^ v ✓ de iOS con teclado físico: mide unos 56 px desde el borde. */
+  .raf-chat.has-ios-bar .raf-chat-foot { padding-bottom: 68px; }
+  /* Teclado en pantalla: sin hueco del home indicator, y se tapa el menú que asoma tras la barra translúcida. */
+  .raf-chat.has-ios-keyboard { box-shadow: 0 140px 0 #fff; }
+  .raf-chat.has-ios-keyboard .raf-chat-foot { padding-bottom: 10px; }
 }
 
 html.pf-dark .raf-chat, html.pf-dark .raf-chat-foot { background: #131c2b; color: #e8edf4; border-color: #2a364a; }
@@ -56,3 +61,4 @@ html.pf-dark .raf-chat-msg.is-mine { background: #1d4030; border-color: #2c5a43;
 html.pf-dark .raf-chat-msg.is-mine time { color: #a7d7b9; }
 html.pf-dark .raf-chat-quick { background: #1c273b; color: #cbd5e1; }
 html.pf-dark .raf-chat-send:disabled { background: #22304a; color: #97a3b6; }
+@media (max-width: 767px) { html.pf-dark .raf-chat.has-ios-keyboard { box-shadow: 0 140px 0 #131c2b; } }

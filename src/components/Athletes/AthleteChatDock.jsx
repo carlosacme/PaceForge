@@ -2,10 +2,14 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import QuickReplies from "../shared/QuickReplies";
 import Icon from "../shared/Icon";
 import { chatRows } from "../../lib/chatView";
+import { isIosApp } from "../../lib/platform";
 import { AthleteListAvatar } from "./listBadges";
 import "./AthleteChatDock.css";
 
 const isPhone = () => typeof window !== "undefined" && window.matchMedia?.("(max-width: 767px)")?.matches === true;
+
+/** Por debajo de esto no hay teclado en pantalla (solo la barra ^ v ✓ de iOS). */
+const KEYBOARD_MIN_PX = 120;
 
 /**
  * Chat coach↔atleta flotante: cerrado es un botón; abierto es un panel que
@@ -60,15 +64,27 @@ export default function AthleteChatDock({ athlete, coachId, open, onOpen, onClos
       el.style.top = `${vv.offsetTop}px`;
       el.style.bottom = "auto";
       el.style.height = `${vv.height}px`;
+      // Con teclado físico, iOS pone su barra ^ v ✓ encima del cuadro y no la
+      // descuenta de visualViewport: se le reserva espacio (ver CSS).
+      const typing = isIosApp() && document.activeElement === inputRef.current;
+      const keyboardOnScreen = window.innerHeight - vv.height >= KEYBOARD_MIN_PX;
+      el.classList.toggle("has-ios-bar", typing && !keyboardOnScreen);
+      el.classList.toggle("has-ios-keyboard", isIosApp() && keyboardOnScreen);
       if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight;
     };
     sync();
     vv.addEventListener("resize", sync);
     vv.addEventListener("scroll", sync);
+    const onFocusChange = () => requestAnimationFrame(sync);
+    el.addEventListener("focusin", onFocusChange);
+    el.addEventListener("focusout", onFocusChange);
     return () => {
+      el.removeEventListener("focusin", onFocusChange);
+      el.removeEventListener("focusout", onFocusChange);
       vv.removeEventListener("resize", sync);
       vv.removeEventListener("scroll", sync);
       el.style.top = ""; el.style.bottom = ""; el.style.height = "";
+      el.classList.remove("has-ios-bar", "has-ios-keyboard");
     };
   }, [open]);
 
