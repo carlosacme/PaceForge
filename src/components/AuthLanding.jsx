@@ -586,6 +586,7 @@ export default function AuthLanding({
                       e.stopPropagation();
                       setAuthError("");
                       setAuthMode("register");
+                      setAuthRole((r) => r || "athlete");
                       setAuthLandingStep("register");
                       setLandingAuthOpen(true);
                     }}
@@ -687,6 +688,7 @@ export default function AuthLanding({
                     onClick={() => {
                       setAuthError("");
                       setAuthMode("register");
+                      setAuthRole((r) => r || "athlete");
                       setAuthLandingStep("register");
                     }}
                     style={{ background: "none", border: "none", color: "#3b82f6", cursor: "pointer", fontFamily: "inherit", fontSize: ".82em", fontWeight: 600, textDecoration: "underline" }}
