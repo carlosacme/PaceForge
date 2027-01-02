@@ -24,6 +24,11 @@ import {
  * Props desde App (~callbacks): notify, resolveCoachIdByCode, onLoginSuccess,
  * onAthleteProfileDraft, openRequest (p.ej. tras reset password sin sesión).
  */
+
+/** Coach principal de RunningApexFlow: viene seleccionado por defecto al crear cuenta de atleta. */
+const DEFAULT_COACH_CODE = "B5C9E44A";
+const DEFAULT_COACH_LABEL = "Coach Carlos · RunningApexFlow";
+
 export default function AuthLanding({
   notify: _notify,
   resolveCoachIdByCode,
@@ -55,6 +60,9 @@ export default function AuthLanding({
   const [authRole, setAuthRole] = useState("");
   const [authName, setAuthName] = useState("");
   const [authCoachCode, setAuthCoachCode] = useState("");
+  // Registro de atleta: por defecto queda con el coach principal de la app;
+  // «other» deja escribir el código de otro coach y «none» registra sin coach.
+  const [coachChoice, setCoachChoice] = useState("default");
   const [inviteCodeFromUrl, setInviteCodeFromUrl] = useState("");
   const [inviteParentCoachId, setInviteParentCoachId] = useState("");
   const [pendingCoachRequestId, setPendingCoachRequestId] = useState("");
@@ -241,7 +249,14 @@ export default function AuthLanding({
         let linkedCoachId = null;
         let inviteRow = null;
         const hasInviteCode = Boolean(inviteCodeFromUrl);
-        const hasManualCoachCode = Boolean(authCoachCode.trim());
+        const effectiveCoachCode =
+          coachChoice === "default" ? DEFAULT_COACH_CODE : coachChoice === "other" ? authCoachCode.trim() : "";
+        if (authRole === "athlete" && !hasInviteCode && coachChoice === "other" && !effectiveCoachCode) {
+          alert("Escribe el código de tu coach o elige otra opción.");
+          setAuthSubmitting(false);
+          return;
+        }
+        const hasManualCoachCode = authRole === "athlete" && Boolean(effectiveCoachCode);
         if (hasInviteCode) {
           // Via RPC: durante el registro todavia no hay sesion y las policies
           // de invitations solo dejan leer al coach dueño de la fila.
@@ -270,7 +285,7 @@ export default function AuthLanding({
             }
           }
         } else if (hasManualCoachCode) {
-          const coachIdFromCode = await resolveCoachIdByCode(authCoachCode);
+          const coachIdFromCode = await resolveCoachIdByCode(effectiveCoachCode);
           if (!coachIdFromCode) {
             alert("No encontramos un coach con ese código.");
             setAuthSubmitting(false);
@@ -756,22 +771,62 @@ export default function AuthLanding({
                   </div>
                   {authRole === "athlete" && (
                     <div style={{ marginBottom: 12 }}>
-                      <div style={{ fontSize: ".72em", color: "#64748b", marginBottom: 6, fontWeight: 600 }}>Código de coach (Opcional)</div>
-                      <input
-                        type="text"
-                        value={authCoachCode}
-                        onChange={(e) => {
-                          setAuthCoachCode(e.target.value.toUpperCase());
-                          if (authError) setAuthError("");
-                        }}
-                        placeholder="Ej: B5C9E44A"
-                        style={inputBase}
-                      />
+                      <div style={{ fontSize: ".72em", color: "#64748b", marginBottom: 6, fontWeight: 600 }}>Tu coach</div>
                       {inviteCodeFromUrl ? (
-                        <div style={{ marginTop: 6, fontSize: ".7em", color: "#b45309", fontWeight: 700 }}>
-                          Invitación detectada por link: se priorizará esa vinculación.
+                        <div style={{ fontSize: ".74em", color: "#b45309", fontWeight: 700, padding: "10px 12px", borderRadius: 10, background: "rgba(245,158,11,.1)" }}>
+                          Invitación detectada por link: te conectaremos con el coach que te invitó.
                         </div>
-                      ) : null}
+                      ) : (
+                        <div className="pf-coachpick" role="radiogroup" aria-label="Tu coach">
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={coachChoice === "default"}
+                            className={coachChoice === "default" ? "on" : ""}
+                            onClick={() => { setCoachChoice("default"); if (authError) setAuthError(""); }}
+                          >
+                            <span className="dot" />
+                            <span className="txt">
+                              <b>{DEFAULT_COACH_LABEL}</b>
+                              <small>Código {DEFAULT_COACH_CODE}</small>
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={coachChoice === "other"}
+                            className={coachChoice === "other" ? "on" : ""}
+                            onClick={() => { setCoachChoice("other"); if (authError) setAuthError(""); }}
+                          >
+                            <span className="dot" />
+                            <span className="txt">
+                              <b>Tengo el código de otro coach</b>
+                              <small>Escríbelo para conectarte con él</small>
+                            </span>
+                          </button>
+                          {coachChoice === "other" ? (
+                            <input
+                              type="text"
+                              value={authCoachCode}
+                              autoFocus
+                              maxLength={8}
+                              onChange={(e) => {
+                                setAuthCoachCode(e.target.value.toUpperCase().replace(/\s+/g, ""));
+                                if (authError) setAuthError("");
+                              }}
+                              placeholder="Código de 8 caracteres"
+                              style={{ ...inputBase, marginTop: 2 }}
+                            />
+                          ) : null}
+                          <button
+                            type="button"
+                            className="pf-coachpick-none"
+                            onClick={() => { setCoachChoice(coachChoice === "none" ? "default" : "none"); if (authError) setAuthError(""); }}
+                          >
+                            {coachChoice === "none" ? "✓ Me registraré sin coach por ahora (toca para deshacer)" : "Registrarme sin coach por ahora"}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                   <div style={{ marginBottom: 12 }}>
